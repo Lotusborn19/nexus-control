@@ -7,3 +7,6 @@ android/local.properties
 node_modules/
 .DS_Store
 .netlify/
+g1/node_modules/
+g1/deckd.config.json
+__pycache__/

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 Link Test</title>
+<style>
+  body { background:#020a04; color:#3dff7a; font-family:monospace; margin:0; padding:14px; }
+  h1 { font-size:18px; margin:0 0 4px; letter-spacing:2px; }
+  p.sub { margin:0 0 14px; color:#1fa64d; font-size:12px; }
+  button { background:#04160a; color:#3dff7a; border:1px solid #3dff7a; font-family:monospace;
+           font-size:16px; padding:14px; width:100%; margin:6px 0; border-radius:6px; }
+  button:disabled { opacity:.35; }
+  button.ok { background:#0c3d1c; }
+  textarea { width:100%; box-sizing:border-box; background:#04160a; color:#3dff7a; border:1px solid #1fa64d;
+             font-family:monospace; font-size:16px; padding:10px; border-radius:6px; }
+  #log { white-space:pre-wrap; word-break:break-all; font-size:12px; color:#9dffb9; background:#010502;
+         border:1px solid #124d25; padding:10px; margin-top:12px; min-height:160px; border-radius:6px; }
+  .row { display:flex; gap:8px; } .row button { flex:1; }
+</style>
+</head>
+<body>
+<h1>G1 LINK TEST</h1>
+<p class="sub">Step 1: connect LEFT. Step 2: connect RIGHT. Step 3: send.</p>
+
+<div class="row">
+  <button id="btnL">1. Connect LEFT</button>
+  <button id="btnR">2. Connect RIGHT</button>
+</div>
+<textarea id="msg" rows="3">CYBERDECK ONLINE
+hello from termux</textarea>
+<button id="btnSend" disabled>3. Send text to glasses</button>
+<button id="btnCopy">Copy log</button>
+<div id="log"></div>
+
+<script>
+// Nordic UART service used by the Even G1 (one connection per arm).
+const UART = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const TX   = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // phone -> glasses (write)
+const RX   = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // glasses -> phone (notify)
+
+const arms = { L: null, R: null };
+let seq = 0, hbSeq = 0;
+const waiters = { L: [], R: [] };
+
+const $ = (id) => document.getElementById(id);
+function log(line) {
+  const t = new Date().toLocaleTimeString([], { hour12: false });
+  $('log').textContent += `[${t}] ${line}\n`;
+  window.scrollTo(0, document.body.scrollHeight);
+}
+const hex = (bytes) => Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join(' ');
+
+const TOUCH = { 0x00: 'DOUBLE TAP', 0x01: 'SINGLE TAP', 0x04: 'TRIPLE TAP', 0x05: 'TRIPLE TAP',
+                0x17: 'LONG PRESS (start)', 0x18: 'LONG PRESS (end)' };
+
+function onNotify(side, event) {
+  const v = new Uint8Array(event.target.value.buffer);
+  if (v[0] === 0xf5) log(`${side} touch: ${TOUCH[v[1]] || 'code 0x' + v[1].toString(16)}  [${hex(v)}]`);
+  else if (v[0] !== 0x25) log(`${side} <- ${hex(v.slice(0, 12))}${v.length > 12 ? ' ...' : ''}`);
+  const pending = waiters[side].splice(0);
+  pending.forEach((fn) => fn(v));
+}
+
+function waitReply(side, cmd, ms) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    const check = (v) => {
+      if (v[0] === cmd) { clearTimeout(timer); resolve(v); }
+      else waiters[side].push(check);
+    };
+    waiters[side].push(check);
+  });
+}
+
+async function connect(side) {
+  if (!navigator.bluetooth) {
+    log('ERROR: this browser has no Web Bluetooth. Use Chrome, and open the page from http://localhost');
+    return;
+  }
+  try {
+    log(`Pick the device with _${side}_ in its name...`);
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'Even G1' }, { namePrefix: 'G1_' }, { namePrefix: 'Even' }],
+      optionalServices: [UART],
+    });
+    log(`${side}: chosen "${device.name}"`);
+    if (device.name && !device.name.includes(`_${side}_`)) {
+      log(`WARNING: that name has no _${side}_ in it. Wrong arm?`);
+    }
+    device.addEventListener('gattserverdisconnected', () => {
+      log(`${side}: DISCONNECTED`);
+      arms[side] = null; refresh();
+    });
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(UART);
+    const tx = await service.getCharacteristic(TX);
+    const rx = await service.getCharacteristic(RX);
+    await rx.startNotifications();
+    rx.addEventListener('characteristicvaluechanged', (e) => onNotify(side, e));
+    arms[side] = { device, tx };
+    log(`${side}: CONNECTED and listening`);
+  } catch (err) {
+    log(`${side}: FAILED - ${err.name}: ${err.message}`);
+  }
+  refresh();
+}
+
+function refresh() {
+  $('btnL').className = arms.L ? 'ok' : '';
+  $('btnR').className = arms.R ? 'ok' : '';
+  $('btnL').textContent = arms.L ? 'LEFT linked' : '1. Connect LEFT';
+  $('btnR').textContent = arms.R ? 'RIGHT linked' : '2. Connect RIGHT';
+  $('btnSend').disabled = !(arms.L && arms.R);
+}
+
+async function write(side, bytes) {
+  const arm = arms[side];
+  if (!arm) throw new Error(`${side} arm not connected`);
+  const data = Uint8Array.from(bytes);
+  try {
+    await arm.tx.writeValueWithResponse(data);
+  } catch (err) {
+    log(`${side}: write-with-response failed (${err.message}); trying without response`);
+    await arm.tx.writeValueWithoutResponse(data);
+  }
+}
+
+// Text command 0x4E, from Even's official EvenDemoApp protocol notes.
+// [0x4E, seq, totalPackets, packetIndex, newscreen, posHi, posLo, page, maxPage, ...utf8]
+function textPackets(text) {
+  const body = new TextEncoder().encode(text);
+  const CHUNK = 180;
+  const total = Math.max(1, Math.ceil(body.length / CHUNK));
+  const s = seq++ & 0xff;
+  const out = [];
+  for (let i = 0; i < total; i++) {
+    const part = body.slice(i * CHUNK, (i + 1) * CHUNK);
+    out.push([0x4e, s, total, i, 0x71, 0x00, 0x00, 0x01, 0x01, ...part]);
+  }
+  return out;
+}
+
+async function sendText(text) {
+  const packets = textPackets(text);
+  // Left arm first; right arm after the left one answers (or after a short wait).
+  for (const side of ['L', 'R']) {
+    for (const p of packets) {
+      const reply = waitReply(side, 0x4e, 1500);
+      await write(side, p);
+      const r = await reply;
+      log(`${side} -> text packet ${p[3] + 1}/${p[2]} ${r ? 'ack ' + hex(r.slice(0, 4)) : '(no ack in 1.5s)'}`);
+    }
+  }
+}
+
+// Heartbeat keeps the link alive. Format is community-documented, not in Even's README.
+setInterval(async () => {
+  if (!(arms.L && arms.R)) return;
+  const s = hbSeq++ & 0xff;
+  for (const side of ['L', 'R']) {
+    try { await write(side, [0x25, 0x06, 0x00, s, 0x04, s]); } catch (e) { /* shown on disconnect */ }
+  }
+}, 8000);
+
+$('btnL').onclick = () => connect('L');
+$('btnR').onclick = () => connect('R');
+$('btnSend').onclick = async () => {
+  try { await sendText($('msg').value); log('Send finished. Look at the glasses.'); }
+  catch (err) { log(`SEND FAILED - ${err.name}: ${err.message}`); }
+};
+$('btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('log').textContent); log('Log copied.'); }
+  catch (e) { log('Could not copy. Long-press the log to select it.'); }
+};
+
+log(navigator.bluetooth ? 'Web Bluetooth: available' : 'Web Bluetooth: NOT available in this browser');
+log('Secure page: ' + (window.isSecureContext ? 'yes' : 'NO - open it from http://localhost'));
+</script>
+</body>
+</html>

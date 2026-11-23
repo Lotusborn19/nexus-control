@@ -1,0 +1,28 @@
+<script>
+/* ================= TOOLS: full pages that ship with CTRLZERO NEXUS (tools/, g1/) ================= */
+ICONS.radar='<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.4"/><path d="M12 12l5.6-5.6"/><circle cx="15.6" cy="9.4" r="1" fill="currentColor" stroke="none"/>';
+ICONS.cam='<path d="M3.5 8h3l1.6-2.5h7.8L17.5 8h3v11h-17z"/><circle cx="12" cy="13.2" r="3.4"/>';
+ICONS.glasses='<circle cx="6.8" cy="13.5" r="3.6"/><circle cx="17.2" cy="13.5" r="3.6"/><path d="M10.4 13.2c1-.8 2.2-.8 3.2 0M3.2 12.5 2 9M20.8 12.5 22 9"/>';
+function toolApp(o){return {name:o.name,icon:ic(o.icon),cat:'Tools',w:520,h:560,render:function(b){
+  b.innerHTML='<h3 class="h">'+esc(o.name.toUpperCase())+'</h3><div class="sub">'+esc(o.sub)+'</div>'+
+   '<div class="card"><h4><span>WHAT IT DOES</span></h4><div class="mu" style="font-size:11px;line-height:1.7">'+o.what+'</div></div>'+
+   '<div class="card"><h4><span>NEEDS</span></h4><ol class="setup">'+o.needs.map(function(n){return '<li>'+n+'</li>'}).join('')+'</ol></div>'+
+   '<div class="row" style="margin-top:6px">'+o.links.map(function(l,i){return '<a class="btn'+(i?'':' pri')+'" href="'+l[1]+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'}).join('')+'</div>';
+  bindCopies(b);}}}
+APPS.radar=toolApp({name:'Radar',icon:'radar',sub:'pump.fun launch scanner · live chain data · read-only',
+  what:'Watches new pump.fun token launches through the PumpPortal live feed and scores each one on holder risk: fresh wallets, wallets that move together (clusters), and how far the price would drop if the risky holders sold. Chain data comes from a Solana RPC; prices from DexScreener and CoinGecko. An outcome log shows how past scores held up. It reads public data only and never trades.',
+  needs:['Internet.','Optional but much faster: a free Solana RPC URL (Helius, QuickNode or Alchemy), pasted in its Settings.'],links:[['OPEN RADAR','tools/radar.html']]});
+APPS.objcam=toolApp({name:'Object Cam',icon:'cam',sub:'real-time object detection in your browser',
+  what:'Points your camera at the world and boxes what it sees (80 everyday object types) with a confidence score. The model (COCO-SSD on TensorFlow.js) runs on your phone; no video leaves the device.',
+  needs:['Allow camera access when asked.','Internet the first time, to download the model (a few MB).'],links:[['OPEN OBJECT CAM','tools/objectcam.html']]});
+APPS.g1deck=toolApp({name:'G1 Deck',icon:'glasses',sub:'your Termux terminal on Even G1 glasses',
+  what:'Runs shell commands on your phone and streams the output to the lenses. Tap the left arm to scroll back, the right arm to scroll forward, double tap to hide the text. Safe mode blocks rm -rf, mkfs, fork bombs and similar.',
+  needs:['Even G1 glasses paired with nothing else, and Chrome on Android (it uses Web Bluetooth).','The deck engine running in Termux (Node.js):<pre data-copy>nexus g1</pre>','The engine token: it is in ~/nexus-grid/g1/deckd.config.json (nexus g1 creates it).'],
+  links:[['OPEN G1 DECK','g1/g1-deck.html'],['LINK TEST','g1/g1-test.html']]});
+ICONS.byte='<rect x="6" y="5" width="12" height="10" rx="2.5"/><circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="10" r="1.1" fill="currentColor" stroke="none"/><path d="M12 2.5V5M9 15l-1.5 5M15 15l1.5 5M6 10H4M18 10h2"/>';
+APPS.byte=toolApp({name:'BYTE',icon:'byte',sub:'a small robot that lives on your screen',
+  what:'A retro robot pet that walks, climbs, sleeps and talks. It can set real alarms and timers. Pick GHOST as its brain in its ⚙ settings and it shares GHOST\'s memory, tools and approvals; or give it a Claude key or a local Ollama model.',
+  needs:['For the GHOST brain: GHOST running (nexus start) and your token (nexus token).','The floating-over-apps version is an Android app in byte/ (build it with GitHub Actions). Some phones block installing apps from outside the Play Store; the web version works everywhere.'],
+  links:[['OPEN BYTE','tools/byte.html']]});
+APP_ORDER.push('byte','radar','objcam','g1deck');
+</script>
