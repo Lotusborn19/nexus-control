@@ -36,7 +36,7 @@ t "GHOST refuses no token" bash -c "curl -s -o /dev/null -w '%{http_code}' http:
 t "nothing listens beyond 127.0.0.1" python3 -c "
 rows=[l.split() for l in open('/proc/net/tcp').read().splitlines()[1:]]
 lis=[(r[1].split(':')) for r in rows if r[3]=='0A']
-ports={int(p,16):a for a,p in lis if int(p,16) in (8787,8790,8080)}
+ports={int(p,16):a for a,p in lis if int(p,16) in (8787,8790,8091)}
 assert len(ports)==3, ports
 assert all(a=='0100007F' for a in ports.values()), ports
 print(ports)"

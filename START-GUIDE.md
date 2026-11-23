@@ -47,7 +47,7 @@ This also lets the phone sleep normally again. It still starts by itself on the 
 
 | Part | Address | What it does |
 |---|---|---|
-| App | http://localhost:8080 | the NEXUS CONTROL console |
+| App | http://localhost:8091 | the NEXUS CONTROL console |
 | Bridge | 127.0.0.1:8787 | real phone control (torch, battery, shell) for the Device apps |
 | GHOST | 127.0.0.1:8790 | your AI agent: brain, memory, tools, approvals |
 | NYX | no port | only after `nexus nyx`: the crypto bot, paper money |

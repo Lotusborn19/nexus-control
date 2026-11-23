@@ -14,7 +14,7 @@ svc_cmd() {
   case "$1" in
     bridge) echo "$PY $APP/bridge/nexus-bridge.py" ;;
     ghost)  echo "$PY $APP/ghost/ghost.py" ;;
-    web)    echo "$PY -m http.server 8080 --bind 127.0.0.1 --directory $APP" ;;
+    web)    echo "$PY -m http.server 8091 --bind 127.0.0.1 --directory $APP" ;;
     g1)     echo "node $APP/g1/deckd.mjs" ;;
     nyx)    echo "$PY nyx_trader.py --paper" ;;
     commerce) echo "$PY shopify_agent.py" ;;
@@ -24,7 +24,7 @@ svc_url() {
   case "$1" in
     bridge) echo "http://127.0.0.1:8787/ping" ;;
     ghost)  echo "http://127.0.0.1:8790/ping" ;;
-    web)    echo "http://127.0.0.1:8080/manifest.webmanifest" ;;
+    web)    echo "http://127.0.0.1:8091/manifest.webmanifest" ;;
     commerce) echo "http://127.0.0.1:8420/" ;;
   esac
 }
@@ -92,7 +92,7 @@ d = {k: v for k, v in (("b", rd(".nexus/token")), ("g", rd(".ghost/token")),
 print(base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("="))
 PYEOF
 )"
-    URL="http://localhost:8080/#pair=$PAIR"
+    URL="http://localhost:8091/#pair=$PAIR"
     termux-open-url "$URL" 2>/dev/null || { echo "Open this in Chrome:"; echo "$URL"; }
     ;;
   nyx)
@@ -127,7 +127,7 @@ PYEOF
       chmod 600 "$APP/g1/deckd.config.json"
     fi
     start_one g1
-    echo "G1 Deck: http://localhost:8080/g1/g1-deck.html   token: nexus token"
+    echo "G1 Deck: http://localhost:8091/g1/g1-deck.html   token: nexus token"
     ;;
   update)
     need_app

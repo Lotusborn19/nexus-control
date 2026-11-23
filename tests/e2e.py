@@ -1,6 +1,6 @@
 """End-to-end check of NEXUS CONTROL the way it runs on the phone.
 
-Starts the real app server (8080), the real bridge (8787), real GHOST (8790, with a scripted
+Starts the real app server (8091), the real bridge (8787), real GHOST (8790, with a scripted
 stand-in model) and the real Commerce demo (8420) in a throwaway HOME, then drives Chrome:
 pairing link, link matrix, GHOST chat, NYX live view, and every app on two screen sizes.
 
@@ -56,11 +56,11 @@ for k in ("VOICE_STORE", "LIFE_STORE", "HANDS_DB", "LIFE_CONFIG", "GEMINI_API_KE
 procs = []
 fm = http.server.ThreadingHTTPServer(("127.0.0.1", 8799), FakeModel)
 threading.Thread(target=fm.serve_forever, daemon=True).start()
-procs.append(subprocess.Popen([sys.executable, "-m", "http.server", "8080", "--bind", "127.0.0.1", "--directory", app], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+procs.append(subprocess.Popen([sys.executable, "-m", "http.server", "8091", "--bind", "127.0.0.1", "--directory", app], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
 procs.append(subprocess.Popen([sys.executable, os.path.join(app, "bridge", "nexus-bridge.py")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
 procs.append(subprocess.Popen([sys.executable, os.path.join(app, "ghost", "ghost.py")], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
 procs.append(subprocess.Popen([sys.executable, "shopify_agent.py", "demo"], cwd=os.path.join(app, "commerce"), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
-for u in ("http://127.0.0.1:8080/manifest.webmanifest", "http://127.0.0.1:8787/ping", "http://127.0.0.1:8790/ping", "http://127.0.0.1:8420/"):
+for u in ("http://127.0.0.1:8091/manifest.webmanifest", "http://127.0.0.1:8787/ping", "http://127.0.0.1:8790/ping", "http://127.0.0.1:8420/"):
     check("service up: " + u, wait_up(u))
 gtok = open(os.path.join(home, ".ghost", "token")).read().strip()
 btok = open(os.path.join(home, ".nexus", "token")).read().strip()
@@ -81,7 +81,7 @@ async def run():
             errs = []
             pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
             pg.on("console", lambda m: m.type == "error" and "fonts.g" not in m.text and "ERR_TUNNEL" not in m.text and "ERR_CONNECTION" not in m.text and errs.append("console: " + m.text))
-            await pg.goto("http://localhost:8080/#pair=" + pair)
+            await pg.goto("http://localhost:8091/#pair=" + pair)
             await pg.wait_for_timeout(4500)
             sk = pg.get_by_text("skip", exact=True)
             if await sk.count():
