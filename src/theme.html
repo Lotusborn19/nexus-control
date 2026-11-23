@@ -1,0 +1,118 @@
+<style>
+/* ======================= NEXUS CONTROL // visual layer =======================
+   Idea: a mission-control console. Every surface is a cut-corner module with HUD
+   corner brackets; the desk floats over a perspective grid floor under the matrix
+   rain. One orchestrated motion: windows open with a scan line sweeping down.
+   Colours all derive from --acc / --green, so the theme engine still recolours it. */
+:root{
+  --bg0:#010604; --ink:#03100a; --panel:rgba(3,16,10,.86); --panel-solid:#04130c;
+  --cyan:#3df2ff; --red:#ff3d6e; --amber:#ffb23a;
+  --cut:10px;
+  --chamfer:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+  --chamfer-s:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+  --bracket:var(--green);
+}
+/* the floor: a perspective grid under everything */
+body::before{content:"";position:fixed;left:-50%;right:-50%;bottom:-8vh;height:62vh;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(rgba(var(--acc),.16) 1px,transparent 1px) 0 0/100% 46px,
+    linear-gradient(90deg,rgba(var(--acc),.12) 1px,transparent 1px) 0 0/46px 100%;
+  transform:perspective(420px) rotateX(64deg);transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.55) 40%,transparent 92%);
+          mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.55) 40%,transparent 92%)}
+#desk{position:relative;z-index:1}
+
+/* corner brackets: four L-marks drawn as background layers */
+.card,.win,#start,.gh .hud div,.gb .stats div,.readout{
+  --base:var(--panel);
+  background:
+    linear-gradient(var(--bracket),var(--bracket)) left top/12px 1.5px no-repeat,
+    linear-gradient(var(--bracket),var(--bracket)) left top/1.5px 12px no-repeat,
+    linear-gradient(var(--bracket),var(--bracket)) right bottom/12px 1.5px no-repeat,
+    linear-gradient(var(--bracket),var(--bracket)) right bottom/1.5px 12px no-repeat,
+    linear-gradient(180deg,rgba(var(--acc),.05),transparent 40%),
+    var(--base)}
+.win,#start{--base:var(--panel-solid)}
+.card{border-radius:0;border-color:rgba(var(--acc),.16);box-shadow:none}
+.card h4{font:700 10px var(--display);letter-spacing:2.5px;padding-left:9px;position:relative}
+.card h4::before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:3px;background:var(--green);box-shadow:0 0 8px rgba(var(--acc),.6)}
+
+/* top bar: a console strip with a live trace along its bottom edge */
+#top{background:linear-gradient(180deg,rgba(1,8,5,.96),rgba(2,12,7,.9));border-bottom:0}
+#top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(var(--acc),.9) 20%,rgba(var(--acc),.25) 50%,rgba(var(--acc),.9) 80%,transparent)}
+#top .brand{font:700 13px var(--display);letter-spacing:3px}
+#top .brand b{color:var(--cyan);font-weight:700}
+
+/* home: big clock gets a control-room label and a hairline */
+.hero{position:relative;padding-top:14px}
+.hero::before{content:"NEXUS CONTROL // OPERATOR CONSOLE";position:absolute;top:0;left:0;font:600 9px var(--display);letter-spacing:4px;color:var(--dim)}
+.hero .big{letter-spacing:2px;background:linear-gradient(180deg,var(--green-soft),var(--green) 70%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px rgba(var(--acc),.35))}
+
+/* app modules: cut-corner tiles with a 1px edge, index readout, scan on hover */
+.ilabel{font:700 10px var(--display);letter-spacing:4px;color:var(--green-soft)}
+.ilabel span::before{content:"//\00a0";color:var(--dim)}
+.ilabel i{background:linear-gradient(90deg,rgba(var(--acc),.5),rgba(var(--acc),.05) 70%,transparent)}
+.ic .g{border:0;border-radius:0;clip-path:var(--chamfer);background:rgba(var(--acc),.38);isolation:isolate;overflow:hidden;
+  transition:background .2s,transform .2s}
+.ic .g::before{content:"";position:absolute;inset:1px;z-index:-1;clip-path:var(--chamfer);
+  background:radial-gradient(120% 90% at 50% 0%,rgba(var(--acc),.16),transparent 60%),var(--ink)}
+.ic .g::after{content:"";position:absolute;left:0;right:0;top:-30%;height:30%;z-index:-1;
+  background:linear-gradient(180deg,transparent,rgba(var(--acc),.28),transparent);opacity:0}
+.ic:hover .g,.ic:focus-visible .g{background:var(--green);transform:translateY(-2px)}
+.ic:hover .g::after,.ic:focus-visible .g::after{opacity:1;animation:scan 1.1s linear infinite}
+.ic .n{font:600 10px var(--display);letter-spacing:1px;color:var(--text)}
+.ic .dot{clip-path:var(--chamfer-s);border-radius:0}
+@keyframes scan{to{top:100%}}
+
+/* buttons, tabs, inputs: angled, flat, precise */
+.btn,.tab,.tool{border-radius:0;clip-path:var(--chamfer-s)}
+.btn{font:600 11px var(--display);letter-spacing:1.5px;text-transform:uppercase}
+.btn.pri{box-shadow:none;background:var(--green)}
+.tab{font:700 10px var(--display);letter-spacing:2px;border-color:rgba(var(--acc),.25)}
+.in,input.in,select.in,textarea.in{border-radius:0}
+
+/* windows: bracketed panel, title strip with a marker, scan line on open */
+.win{border-radius:0;border-color:rgba(var(--acc),.28);box-shadow:0 18px 60px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.6),0 0 30px rgba(var(--acc),.12)}
+.tb{background:linear-gradient(90deg,rgba(var(--acc),.16),rgba(var(--acc),.03) 60%,transparent),var(--ink);border-bottom:1px solid rgba(var(--acc),.22)}
+.tb .t{font:700 11px var(--display);letter-spacing:2.5px;text-transform:uppercase}
+.tb .t::before{content:"";width:6px;height:14px;background:var(--green);box-shadow:0 0 8px rgba(var(--acc),.7);flex-shrink:0}
+.wb{border-radius:0;clip-path:var(--chamfer-s)}
+.win::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 14px var(--cyan);
+  animation:sweep .7s cubic-bezier(.3,.7,.3,1) forwards}
+@keyframes sweep{0%{top:0;opacity:1}100%{top:100%;opacity:0}}
+h3.h{font:700 20px var(--display);letter-spacing:4px}
+.sub{letter-spacing:.3px}
+
+/* taskbar */
+#task{background:linear-gradient(0deg,rgba(1,8,5,.97),rgba(2,12,7,.92));border-top:0}
+#task::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--acc),.8),transparent)}
+#startbtn{border-radius:0;clip-path:var(--chamfer-s);font-family:var(--display);letter-spacing:3px}
+
+/* boot: title assembles under a scan bar */
+#boot{background:radial-gradient(80% 60% at 50% 40%,rgba(var(--acc),.08),transparent 70%),#010403}
+#boot h1{letter-spacing:8px;font-size:clamp(28px,8.5vw,64px)}
+#boot h1 b{color:var(--cyan)}
+#boot .bar{border-radius:0;clip-path:var(--chamfer-s);height:7px}
+
+/* link matrix: one glance shows what is connected */
+.lmx{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.lmx .node{display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--ink);border:1px solid rgba(var(--acc),.14);clip-path:var(--chamfer-s);font:600 10px var(--display);letter-spacing:1.5px;color:var(--text);cursor:pointer;text-align:left}
+.lmx .node small{display:block;font:400 9px var(--mono);letter-spacing:.3px;color:var(--mute);margin-top:1px}
+.lmx .pip{width:8px;height:8px;flex-shrink:0;background:var(--mute);transform:rotate(45deg)}
+.lmx .node.on .pip{background:var(--green);box-shadow:0 0 8px var(--green)}
+.lmx .node.off .pip{background:transparent;border:1px solid var(--red)}
+.lmx .node.na .pip{background:transparent;border:1px dashed var(--mute)}
+
+/* app internals that still had soft corners */
+.gh .hud div,.gb .stats div{border-radius:0}
+.gh .me,.gh .it{border-radius:0;clip-path:var(--chamfer)}
+.gh .me{background:rgba(var(--acc),.1)}
+/* start-here steps match the module shape */
+.ststep{border-radius:0;clip-path:var(--chamfer)}
+.ststep .stn{border-radius:0;clip-path:var(--chamfer-s)}
+/* phones: keep the top bar to what fits */
+@media (max-width:520px){#top .st{display:none}#top .brand{font-size:12px;letter-spacing:2px}}
+@media (prefers-reduced-motion:reduce){.win::after,.ic:hover .g::after{animation:none;display:none}}
+</style>

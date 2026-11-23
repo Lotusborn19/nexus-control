@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="CTRLZERO NEXUS — an AI interface that turns your Android phone into a hacker workstation and learn to use it. Free, open source, no ads.">
+<meta name="description" content="NEXUS CONTROL — an AI interface that turns your Android phone into a hacker workstation and learn to use it. Free, open source, no ads.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>CTRLZERO NEXUS // AI Interface</title>
+<title>NEXUS CONTROL</title>
 <meta name="theme-color" content="#020804">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
@@ -468,21 +468,139 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (prefers-reduced-motion:reduce){.ruhex path{stroke-dashoffset:0}}
 </style>
+<style>
+/* ======================= NEXUS CONTROL // visual layer =======================
+   Idea: a mission-control console. Every surface is a cut-corner module with HUD
+   corner brackets; the desk floats over a perspective grid floor under the matrix
+   rain. One orchestrated motion: windows open with a scan line sweeping down.
+   Colours all derive from --acc / --green, so the theme engine still recolours it. */
+:root{
+  --bg0:#010604; --ink:#03100a; --panel:rgba(3,16,10,.86); --panel-solid:#04130c;
+  --cyan:#3df2ff; --red:#ff3d6e; --amber:#ffb23a;
+  --cut:10px;
+  --chamfer:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+  --chamfer-s:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+  --bracket:var(--green);
+}
+/* the floor: a perspective grid under everything */
+body::before{content:"";position:fixed;left:-50%;right:-50%;bottom:-8vh;height:62vh;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(rgba(var(--acc),.16) 1px,transparent 1px) 0 0/100% 46px,
+    linear-gradient(90deg,rgba(var(--acc),.12) 1px,transparent 1px) 0 0/46px 100%;
+  transform:perspective(420px) rotateX(64deg);transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.55) 40%,transparent 92%);
+          mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.55) 40%,transparent 92%)}
+#desk{position:relative;z-index:1}
+
+/* corner brackets: four L-marks drawn as background layers */
+.card,.win,#start,.gh .hud div,.gb .stats div,.readout{
+  --base:var(--panel);
+  background:
+    linear-gradient(var(--bracket),var(--bracket)) left top/12px 1.5px no-repeat,
+    linear-gradient(var(--bracket),var(--bracket)) left top/1.5px 12px no-repeat,
+    linear-gradient(var(--bracket),var(--bracket)) right bottom/12px 1.5px no-repeat,
+    linear-gradient(var(--bracket),var(--bracket)) right bottom/1.5px 12px no-repeat,
+    linear-gradient(180deg,rgba(var(--acc),.05),transparent 40%),
+    var(--base)}
+.win,#start{--base:var(--panel-solid)}
+.card{border-radius:0;border-color:rgba(var(--acc),.16);box-shadow:none}
+.card h4{font:700 10px var(--display);letter-spacing:2.5px;padding-left:9px;position:relative}
+.card h4::before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:3px;background:var(--green);box-shadow:0 0 8px rgba(var(--acc),.6)}
+
+/* top bar: a console strip with a live trace along its bottom edge */
+#top{background:linear-gradient(180deg,rgba(1,8,5,.96),rgba(2,12,7,.9));border-bottom:0}
+#top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(var(--acc),.9) 20%,rgba(var(--acc),.25) 50%,rgba(var(--acc),.9) 80%,transparent)}
+#top .brand{font:700 13px var(--display);letter-spacing:3px}
+#top .brand b{color:var(--cyan);font-weight:700}
+
+/* home: big clock gets a control-room label and a hairline */
+.hero{position:relative;padding-top:14px}
+.hero::before{content:"NEXUS CONTROL // OPERATOR CONSOLE";position:absolute;top:0;left:0;font:600 9px var(--display);letter-spacing:4px;color:var(--dim)}
+.hero .big{letter-spacing:2px;background:linear-gradient(180deg,var(--green-soft),var(--green) 70%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px rgba(var(--acc),.35))}
+
+/* app modules: cut-corner tiles with a 1px edge, index readout, scan on hover */
+.ilabel{font:700 10px var(--display);letter-spacing:4px;color:var(--green-soft)}
+.ilabel span::before{content:"//\00a0";color:var(--dim)}
+.ilabel i{background:linear-gradient(90deg,rgba(var(--acc),.5),rgba(var(--acc),.05) 70%,transparent)}
+.ic .g{border:0;border-radius:0;clip-path:var(--chamfer);background:rgba(var(--acc),.38);isolation:isolate;overflow:hidden;
+  transition:background .2s,transform .2s}
+.ic .g::before{content:"";position:absolute;inset:1px;z-index:-1;clip-path:var(--chamfer);
+  background:radial-gradient(120% 90% at 50% 0%,rgba(var(--acc),.16),transparent 60%),var(--ink)}
+.ic .g::after{content:"";position:absolute;left:0;right:0;top:-30%;height:30%;z-index:-1;
+  background:linear-gradient(180deg,transparent,rgba(var(--acc),.28),transparent);opacity:0}
+.ic:hover .g,.ic:focus-visible .g{background:var(--green);transform:translateY(-2px)}
+.ic:hover .g::after,.ic:focus-visible .g::after{opacity:1;animation:scan 1.1s linear infinite}
+.ic .n{font:600 10px var(--display);letter-spacing:1px;color:var(--text)}
+.ic .dot{clip-path:var(--chamfer-s);border-radius:0}
+@keyframes scan{to{top:100%}}
+
+/* buttons, tabs, inputs: angled, flat, precise */
+.btn,.tab,.tool{border-radius:0;clip-path:var(--chamfer-s)}
+.btn{font:600 11px var(--display);letter-spacing:1.5px;text-transform:uppercase}
+.btn.pri{box-shadow:none;background:var(--green)}
+.tab{font:700 10px var(--display);letter-spacing:2px;border-color:rgba(var(--acc),.25)}
+.in,input.in,select.in,textarea.in{border-radius:0}
+
+/* windows: bracketed panel, title strip with a marker, scan line on open */
+.win{border-radius:0;border-color:rgba(var(--acc),.28);box-shadow:0 18px 60px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.6),0 0 30px rgba(var(--acc),.12)}
+.tb{background:linear-gradient(90deg,rgba(var(--acc),.16),rgba(var(--acc),.03) 60%,transparent),var(--ink);border-bottom:1px solid rgba(var(--acc),.22)}
+.tb .t{font:700 11px var(--display);letter-spacing:2.5px;text-transform:uppercase}
+.tb .t::before{content:"";width:6px;height:14px;background:var(--green);box-shadow:0 0 8px rgba(var(--acc),.7);flex-shrink:0}
+.wb{border-radius:0;clip-path:var(--chamfer-s)}
+.win::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 14px var(--cyan);
+  animation:sweep .7s cubic-bezier(.3,.7,.3,1) forwards}
+@keyframes sweep{0%{top:0;opacity:1}100%{top:100%;opacity:0}}
+h3.h{font:700 20px var(--display);letter-spacing:4px}
+.sub{letter-spacing:.3px}
+
+/* taskbar */
+#task{background:linear-gradient(0deg,rgba(1,8,5,.97),rgba(2,12,7,.92));border-top:0}
+#task::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--acc),.8),transparent)}
+#startbtn{border-radius:0;clip-path:var(--chamfer-s);font-family:var(--display);letter-spacing:3px}
+
+/* boot: title assembles under a scan bar */
+#boot{background:radial-gradient(80% 60% at 50% 40%,rgba(var(--acc),.08),transparent 70%),#010403}
+#boot h1{letter-spacing:8px;font-size:clamp(28px,8.5vw,64px)}
+#boot h1 b{color:var(--cyan)}
+#boot .bar{border-radius:0;clip-path:var(--chamfer-s);height:7px}
+
+/* link matrix: one glance shows what is connected */
+.lmx{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.lmx .node{display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--ink);border:1px solid rgba(var(--acc),.14);clip-path:var(--chamfer-s);font:600 10px var(--display);letter-spacing:1.5px;color:var(--text);cursor:pointer;text-align:left}
+.lmx .node small{display:block;font:400 9px var(--mono);letter-spacing:.3px;color:var(--mute);margin-top:1px}
+.lmx .pip{width:8px;height:8px;flex-shrink:0;background:var(--mute);transform:rotate(45deg)}
+.lmx .node.on .pip{background:var(--green);box-shadow:0 0 8px var(--green)}
+.lmx .node.off .pip{background:transparent;border:1px solid var(--red)}
+.lmx .node.na .pip{background:transparent;border:1px dashed var(--mute)}
+
+/* app internals that still had soft corners */
+.gh .hud div,.gb .stats div{border-radius:0}
+.gh .me,.gh .it{border-radius:0;clip-path:var(--chamfer)}
+.gh .me{background:rgba(var(--acc),.1)}
+/* start-here steps match the module shape */
+.ststep{border-radius:0;clip-path:var(--chamfer)}
+.ststep .stn{border-radius:0;clip-path:var(--chamfer-s)}
+/* phones: keep the top bar to what fits */
+@media (max-width:520px){#top .st{display:none}#top .brand{font-size:12px;letter-spacing:2px}}
+@media (prefers-reduced-motion:reduce){.win::after,.ic:hover .g::after{animation:none;display:none}}
+</style>
 </head>
 <body>
 
 <canvas id="rain" aria-hidden="true"></canvas>
 
 <div id="boot" role="status">
-  <h1>CTRLZERO // NEXUS</h1>
-  <p class="tag1">your phone, turned hacker workstation</p>
+  <h1>NEXUS <b>CONTROL</b></h1>
+  <p class="tag1">ai agent · device control · lab · one console</p>
   <pre id="bootlog"></pre>
   <div class="bar"><i id="bootbar"></i></div>
   <small>TAP TO SKIP</small>
 </div>
 
 <header id="top">
-  <span class="brand">◈ CTRLZERO</span>
+  <span class="brand">◈ NEXUS <b>CONTROL</b></span>
   <span class="st"><span class="led"></span>GRID <b id="tMode">LOCAL</b></span>
   <span class="st hide-s">NET <b id="tNet">--</b></span>
   <span class="st hide-s">OPS <b id="tOps">0</b></span>
@@ -511,6 +629,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
       <div id="icons"></div>
     </section>
     <aside class="side">
+      <div class="card"><h4><span>LINK MATRIX</span><button class="btn sm ghost" type="button" id="lmxPair">pair</button></h4><div class="lmx" id="lmx"></div></div>
       <div class="card"><h4><span>▚ DAILY OPS</span><span id="streak" title="daily streak">0</span></h4><div id="quests"></div></div>
       <div class="card"><h4><span>▚ GRID ACTIVITY</span><button class="btn sm ghost" type="button" data-open="feed">open</button></h4><div id="hFeed"></div></div>
       <div class="card"><h4><span>▚ SYSTEM</span><span class="mu">BROWSER</span></h4><div id="sysmon"></div></div>
@@ -521,7 +640,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 <nav id="task" aria-label="Taskbar">
   <button id="startbtn" type="button">⬢ APPS</button>
   <div id="tasks"></div>
-  <div id="tray">CTRLZERO NEXUS v8.0<br><span id="up">UP 00:00:00</span></div>
+  <div id="tray">NEXUS CONTROL v9.0<br><span id="up">UP 00:00:00</span></div>
 </nav>
 
 <div id="start" hidden>
@@ -555,7 +674,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 
 /* ===== p3 ===== */
 
-/* ================= CTRLZERO NEXUS // AI Interface (was NEXUS // GRID) ================= */
+/* ================= NEXUS CONTROL (was NEXUS // GRID) ================= */
 (function(){
 'use strict';
 var $=function(s,r){return (r||document).querySelector(s)},
@@ -675,7 +794,7 @@ function rain(){
 }
 function bootFacts(){
   var n=navigator,cn=n.connection,ok=true;try{localStorage.setItem('grid:_probe','1');localStorage.removeItem('grid:_probe')}catch(e){ok=false}
-  var f=['CTRLZERO NEXUS 8.0 \u00b7 '+(n.platform||'web')];
+  var f=['NEXUS CONTROL 9.0 \u00b7 '+(n.platform||'web')];
   if(n.hardwareConcurrency)f.push('cpu      '+n.hardwareConcurrency+' logical cores');
   if(n.deviceMemory)f.push('memory   ~'+n.deviceMemory+' GB reported by device');
   f.push('display  '+screen.width+'x'+screen.height+' @'+(window.devicePixelRatio||1)+'x');
@@ -736,7 +855,7 @@ function openApp(id){
   if(openApps[id]){var w=openApps[id];w.hidden=false;focusWin(w);if(a.onFocus)a.onFocus(w);return}
   var w=el('section','win');w.dataset.app=id;w.setAttribute('role','dialog');w.setAttribute('aria-label',a.name);
   if(isMobile())w.classList.add('max');
-  else{var n=winSeed++;w.style.left=(24+n*26%180)+'px';w.style.top=(20+n*24%120)+'px';
+  else{var n=winSeed++;w.style.left=(24+n*26%180)+'px';w.style.top=(52+n*24%120)+'px';
     w.style.width=Math.min(a.w||560,innerWidth-40)+'px';w.style.height=Math.min(a.h||520,innerHeight-120)+'px'}
   w.innerHTML='<div class="tb"><span class="t">'+a.icon+' <span class="tn">'+esc(a.name)+'</span><span class="tpath">nexus://'+esc(id)+'</span></span>'+
     '<button class="wb mx" type="button" data-w="max" aria-label="Maximize">▢</button>'+
@@ -1912,7 +2031,7 @@ function oraMemAdd(f){var m=oraMem();f=(f||'').trim();if(f&&m.indexOf(f)<0){m.pu
 function oraMemDel(i){var m=oraMem();m.splice(i,1);LS.sj('grid:oramem',m)}
 function oraPickBackend(){if(ORA.backend==='claude')return CAP.sample?'claude':'offline';if(ORA.backend==='local')return 'local';if(ORA.backend==='offline')return 'offline';return CAP.sample?'claude':'auto'}
 function oraSystem(){
-  var mem=oraMem(),s="You are ORACLE, @"+ME.handle+"'s personal companion inside CTRLZERO NEXUS — direct, warm, a little hacker-confident, concise. You help with ethical security (own systems/labs only — refuse illegal targeting), coding, Termux, ESP32/Raspberry-Pi robotics, and life. Use markdown and ```code``` when it helps.";
+  var mem=oraMem(),s="You are ORACLE, @"+ME.handle+"'s personal companion inside NEXUS CONTROL — direct, warm, a little hacker-confident, concise. You help with ethical security (own systems/labs only — refuse illegal targeting), coding, Termux, ESP32/Raspberry-Pi robotics, and life. Use markdown and ```code``` when it helps.";
   if(mem.length)s+="\n\nWhat you remember about @"+ME.handle+" (use it naturally):\n- "+mem.join("\n- ");
   if(ORA.robot)s+="\n\nYou can drive a physical robot. When a physical action is clearly wanted, append ONE tag at the very end like [[do:wave]] or [[do:forward]] — simple verbs only.";
   s+="\n\nLive status of @"+ME.handle+": "+oraStats()+".";
@@ -2814,7 +2933,7 @@ if('serviceWorker' in navigator&&hosted()&&document.querySelector('link[rel="man
 var FB_ENDPOINT='https://nexus-grid-xuzj.netlify.app/';   // Netlify accepts form posts at any path on the site
 function fbContext(){
   var where=window.NexusNative?'android-app':isInstalled()?'installed-web':/netlify\.app$/.test(location.hostname)?'web':location.protocol==='file:'?'local-file':location.hostname||'unknown';
-  return 'v8.0 · '+where+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,160);
+  return 'v9.0 · '+where+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,160);
 }
 function fbSend(data){
   var body=new URLSearchParams(Object.assign({'form-name':'feedback','bot-field':''},data)).toString();
@@ -2866,7 +2985,7 @@ APP_ORDER.push('feedback');
 
 /* ================= GLASS BRAIN: a neural network with nothing hidden =================
    2 inputs -> 8 tanh -> 8 tanh -> 1 sigmoid. Full-batch backprop with momentum.
-   Everything it "knows" is the W/B numbers below. MIT, part of CTRLZERO NEXUS. */
+   Everything it "knows" is the W/B numbers below. MIT, part of NEXUS CONTROL. */
 var GB={L:[2,8,8,1],W:null,B:null,vW:null,vB:null,pts:[],probe:{x:.3,y:-.2},steps:0,loss:[],last:null,lr:.3};
 function gbInit(){
   var L=GB.L;GB.W=[];GB.B=[];GB.vW=[];GB.vB=[];
@@ -3032,7 +3151,7 @@ APPS.brain={name:'Glass Brain',icon:ic('glass'),cat:'Learn',w:640,h:720,
    $('#gbLr',b).oninput=function(){GB.lr=+this.value;$('#gbLrV',b).textContent=GB.lr.toFixed(2)};
    $$('#gbTabs .tab',b).forEach(function(t){t.onclick=function(){view=t.dataset.v;$$('#gbTabs .tab',b).forEach(function(x){x.classList.toggle('on',x===t)});
      $('#gbSee',b).style.display=view==='see'?'':'none';$('#gbThink',b).style.display=view==='think'?'':'none';$('#gbSrc',b).style.display=view==='src'?'':'none';$('#gbGh',b).style.display=view==='ghost'?'':'none';if(view==='ghost')ghostView();all()}});
-   $('#gbCode',b).textContent=['/* GLASS BRAIN · MIT · CTRLZERO NEXUS */','var GB = '+JSON.stringify({L:GB.L,lr:GB.lr})+';',gbInit,gbForward,gbTrain,gbParams,gbPreset].map(String).join('\n\n');
+   $('#gbCode',b).textContent=['/* GLASS BRAIN · MIT · NEXUS CONTROL */','var GB = '+JSON.stringify({L:GB.L,lr:GB.lr})+';',gbInit,gbForward,gbTrain,gbParams,gbPreset].map(String).join('\n\n');
    (function loop(){
      if(!W.isConnected)return;
      if(run&&GB.pts.length){for(var k=0;k<5;k++)GB.last=gbTrain();if(frame%2===0){GB.loss.push(GB.last.loss);if(GB.loss.length>300)GB.loss.shift()}
@@ -3202,7 +3321,7 @@ APP_ORDER.splice(Math.max(0,APP_ORDER.indexOf('bridge')),0,'ghost');
 
 /* ===== p19 ===== */
 
-/* ================= TOOLS: full pages that ship with CTRLZERO NEXUS (tools/, g1/) ================= */
+/* ================= TOOLS: full pages that ship with NEXUS CONTROL (tools/, g1/) ================= */
 ICONS.radar='<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.4"/><path d="M12 12l5.6-5.6"/><circle cx="15.6" cy="9.4" r="1" fill="currentColor" stroke="none"/>';
 ICONS.cam='<path d="M3.5 8h3l1.6-2.5h7.8L17.5 8h3v11h-17z"/><circle cx="12" cy="13.2" r="3.4"/>';
 ICONS.glasses='<circle cx="6.8" cy="13.5" r="3.6"/><circle cx="17.2" cy="13.5" r="3.6"/><path d="M10.4 13.2c1-.8 2.2-.8 3.2 0M3.2 12.5 2 9M20.8 12.5 22 9"/>';
@@ -3228,6 +3347,141 @@ APPS.byte=toolApp({name:'BYTE',icon:'byte',sub:'a small robot that lives on your
   needs:['For the GHOST brain: GHOST running (nexus start) and your token (nexus token).','The floating-over-apps version is an Android app in byte/ (build it with GitHub Actions). Some phones block installing apps from outside the Play Store; the web version works everywhere.'],
   links:[['OPEN BYTE','tools/byte.html']]});
 APP_ORDER.push('byte','radar','objcam','g1deck');
+
+
+
+/* ===== p20 ===== */
+
+/* ================= NEXUS CONTROL: pairing, link matrix, NYX, Commerce, Library =================
+   Pairing: `nexus open` in Termux opens this page with #pair=<tokens>. The page saves them and
+   wipes the address, so Bridge + GHOST connect without any copy-paste. */
+(function pairFromHash(){
+  var m=/^#pair=([A-Za-z0-9_-]+)$/.exec(location.hash||'');if(!m)return;
+  try{
+    var j=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));
+    if(j.b){BRIDGE.token=String(j.b);saveBridge()}
+    if(j.g){GH.token=String(j.g);ghSave()}
+    if(j.c)LS.set('grid:commerceTok',String(j.c));
+    LS.set('grid:paired',String(Date.now()));
+  }catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+})();
+
+/* ---------- link matrix (home) ---------- */
+var LINKS=[
+ {id:'bridge',name:'BRIDGE',what:'phone control',open:'bridge',probe:function(){return bridgeCall('/ping',{timeout:2500}).then(function(){return true})}},
+ {id:'ghost',name:'GHOST',what:'ai agent',open:'ghost',probe:function(){return ghCall('/status').then(function(){return true})}},
+ {id:'nyx',name:'NYX',what:'crypto bot',open:'nyx',probe:function(){return nyxState().then(function(s){return s.running})}},
+ {id:'commerce',name:'COMMERCE',what:'shopify agent',open:'commerce',probe:function(){return reach('http://127.0.0.1:8420/')}}
+];
+function reach(url){var c=new AbortController(),t=setTimeout(function(){c.abort()},2500);
+  return fetch(url,{mode:'no-cors',cache:'no-store',signal:c.signal}).then(function(){clearTimeout(t);return true},function(){clearTimeout(t);return false})}
+function paintLinks(){
+  var box=$('#lmx');if(!box)return;
+  if(!box.childElementCount)LINKS.forEach(function(L){var n=el('button','node na','<span class="pip"></span><span>'+L.name+'<small>'+L.what+' · checking</small></span>');n.type='button';n.dataset.open=L.open;n.id='lmx-'+L.id;box.appendChild(n)});
+  LINKS.forEach(function(L){
+    var n=$('#lmx-'+L.id);
+    Promise.resolve().then(L.probe).then(function(on){return !!on},function(){return false}).then(function(on){
+      var needsTok=(L.id==='bridge'&&!BRIDGE.token)||(L.id==='ghost'&&!GH.token);
+      n.className='node '+(on?'on':needsTok?'na':'off');
+      n.querySelector('small').textContent=L.what+' · '+(on?'online':needsTok?'not paired':L.id==='nyx'?'stopped':'offline');
+    });
+  });
+}
+setTimeout(function(){paintLinks();setInterval(paintLinks,20000)},1200);
+document.addEventListener('click',function(e){if(e.target.closest('#lmxPair'))openApp('pair')});
+
+ICONS.pair='<path d="M9 7H6a5 5 0 0 0 0 10h3M15 7h3a5 5 0 0 1 0 10h-3M8 12h8"/>';
+APPS.pair={name:'Pair',icon:ic('pair'),cat:'Device',w:520,h:560,render:function(b){
+  b.innerHTML='<h3 class="h">PAIR</h3><div class="sub">connect this console to the services on your phone · one command, no copy-paste</div>'+
+   '<div class="card"><h4><span>ONE STEP</span></h4><div class="mu" style="font-size:11px;line-height:1.7;margin-bottom:8px">In Termux, run this. It starts everything and opens this console already connected:</div><pre data-copy class="in" style="padding:10px">nexus open</pre></div>'+
+   '<div class="card"><h4><span>STATUS</span><span class="mu" id="prWhen"></span></h4><div class="lmx" id="prL"></div></div>'+
+   '<div class="card"><h4><span>BY HAND</span></h4><div class="mu" style="font-size:11px;line-height:1.7"><b>nexus token</b> prints each token. Paste the Bridge token in <b>Bridge</b> and the GHOST token in <b>GHOST → LINK</b>.</div></div>';
+  bindCopies(b);
+  var when=LS.get('grid:paired');$('#prWhen',b).textContent=when?'last paired '+ago(+when)+' ago':'never paired';
+  var box=$('#prL',b);LINKS.forEach(function(L){var n=el('div','node na','<span class="pip"></span><span>'+L.name+'<small>checking</small></span>');box.appendChild(n);
+    Promise.resolve().then(L.probe).then(function(on){return !!on},function(){return false}).then(function(on){n.className='node '+(on?'on':'off');n.querySelector('small').textContent=on?'online':'not reachable'})});
+}};
+
+/* ---------- NYX: the crypto trading bot (nyx/nyx_trader.py), read and steered through the bridge ---------- */
+function nyxSh(cmd){return bridgeCall('/run',{method:'POST',body:{cmd:cmd},timeout:15000})}
+function nyxState(){
+  if(!BRIDGE.token)return Promise.reject(new Error('pair the bridge first'));
+  return nyxSh('cd ~/nexus-grid/nyx 2>/dev/null || exit 3; pgrep -f "[n]yx_trader.py" >/dev/null && echo RUNNING || echo STOPPED; cat nyx_state.json 2>/dev/null; echo; echo @@LOG; tail -n 25 nyx.log 2>/dev/null')
+    .then(function(r){
+      if(r.code===3)throw new Error('NYX is not installed: run the installer');
+      var out=r.out||'',parts=out.split('@@LOG'),head=parts[0],log=(parts[1]||'').trim();
+      var running=/^RUNNING/.test(head),js=head.replace(/^(RUNNING|STOPPED)\s*/,'').trim(),st=null;
+      try{st=js?JSON.parse(js):null}catch(e){}
+      return {running:running,state:st,log:log};
+    });
+}
+ICONS.nyx='<path d="M3.5 17.5l5-6 3.5 3.5 7.5-9"/><path d="M15 6h4.5v4.5"/><path d="M3.5 20.5h17"/>';
+APPS.nyx={name:'NYX',icon:ic('nyx'),cat:'Earn',w:620,h:700,render:function(b){
+  b.innerHTML='<h3 class="h">NYX</h3><div class="sub">crypto day-trading bot for Coinbase · paper money by default · the strategy decides, AI can only veto</div>'+
+   '<div class="readout" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-bottom:10px" id="nxR"></div>'+
+   '<div class="row" style="margin-bottom:10px"><button class="btn pri" id="nxGo">START PAPER</button><button class="btn warn" id="nxStop">STOP (FLAT)</button><button class="btn" id="nxDoc">WHY NO TRADES?</button><button class="btn ghost" id="nxRef">REFRESH</button></div>'+
+   '<div class="card"><h4><span>OPEN POSITION</span></h4><div id="nxPos" class="mu" style="font-size:11px">—</div></div>'+
+   '<div class="card"><h4><span>CLOSED TRADES</span></h4><div id="nxHist" class="mu" style="font-size:11px">—</div></div>'+
+   '<div class="card"><h4><span>LOG</span></h4><pre id="nxLog" style="font:10px/1.55 var(--mono);white-space:pre-wrap;max-height:220px;overflow:auto;color:var(--green-soft)">—</pre></div>'+
+   '<div class="note">Live trading is never started from here. It needs Coinbase keys and the flag --i-understand, typed by you in Termux, after weeks of paper trading. Fees eat most edges at short timeframes; NYX tells you when that is why it is not trading.</div>';
+  var R=$('#nxR',b);
+  function cell(k,v,c){return '<div style="background:var(--ink);padding:8px;text-align:center"><b style="display:block;font:700 15px var(--mono);color:'+(c||'var(--green)')+'">'+esc(v)+'</b><span style="font-size:9px;letter-spacing:1px;color:var(--mute)">'+k+'</span></div>'}
+  function load(){
+    R.innerHTML=cell('STATUS','…');
+    nyxState().then(function(x){
+      var s=x.state||{},eq=s.equity!=null?'$'+Number(s.equity).toFixed(2):'—',day=s.day_start_equity?((s.equity-s.day_start_equity)/s.day_start_equity*100):null;
+      R.innerHTML=cell('STATUS',x.running?'RUNNING':'STOPPED',x.running?'var(--green)':'var(--mute)')+cell('EQUITY',eq)+cell('TODAY',day==null?'—':(day>=0?'+':'')+day.toFixed(2)+'%',day<0?'var(--red)':'var(--green)')+cell('STATE',s.halted?'HALTED':'ARMED',s.halted?'var(--amber)':'var(--green)');
+      var p=s.position;$('#nxPos',b).textContent=p?(p.side.toUpperCase()+' '+p.size+' @ '+Number(p.entry).toFixed(2)+'  ·  stop '+Number(p.stop).toFixed(2)+'  ·  target '+Number(p.target).toFixed(2)):(s.halted?'halted: '+s.halt_reason:'flat');
+      var h=(s.history||[]).slice(-12).reverse();
+      $('#nxHist',b).innerHTML=h.length?h.map(function(t){return '<div class="item" style="display:flex;gap:8px;border-bottom:1px solid var(--hair);padding:5px 0"><span style="flex:1">'+esc(t.side)+' '+esc(t.entry)+' → '+esc(t.exit)+' <span class="mu">'+esc(t.why)+'</span></span><b style="color:'+(t.pnl>=0?'var(--green)':'var(--red)')+'">'+(t.pnl>=0?'+':'')+esc(t.pnl)+'</b></div>'}).join(''):'no closed trades yet';
+      $('#nxLog',b).textContent=x.log||'no log yet - start NYX';
+    },function(e){R.innerHTML=cell('STATUS','NO LINK','var(--red)');$('#nxLog',b).textContent=e.message+'\n\nPair the bridge (Pair app) and run the installer.'});
+  }
+  function act(cmd,msg){nyxSh(cmd).then(function(r){toast(msg);setTimeout(load,1500)},function(e){toast(e.message)})}
+  $('#nxGo',b).onclick=function(){act('nexus nyx','NYX starting (paper)')};
+  $('#nxStop',b).onclick=function(){act('touch ~/nexus-grid/nyx/STOP','stop sent: NYX closes any position and exits')};
+  $('#nxDoc',b).onclick=function(){$('#nxLog',b).textContent='running diagnosis (reads live candles, ~20s)…';
+    bridgeCall('/run',{method:'POST',body:{cmd:'cd ~/nexus-grid/nyx && python nyx_doctor.py 2>&1 | grep -v "^20"'},timeout:40000}).then(function(r){$('#nxLog',b).textContent=(r.out||'')+(r.err||'')},function(e){$('#nxLog',b).textContent=e.message})};
+  $('#nxRef',b).onclick=load;load();
+}};
+
+/* ---------- COMMERCE: the Shopify operations agent (commerce/shopify_agent.py) ---------- */
+ICONS.commerce='<path d="M4 8h16l-1.5 11h-13z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/><path d="M9 13h6"/>';
+APPS.commerce={name:'Commerce',icon:ic('commerce'),cat:'Earn',w:560,h:620,render:function(b){
+  b.innerHTML='<h3 class="h">COMMERCE</h3><div class="sub">autonomous Shopify operations agent · dry run until you switch it live</div>'+
+   '<div class="lmx" style="margin-bottom:10px"><div class="node na" id="cmN"><span class="pip"></span><span>DASHBOARD<small>checking</small></span></div><a class="node" href="http://127.0.0.1:8420/" target="_blank" rel="noopener" style="text-decoration:none"><span class="pip" style="background:var(--cyan)"></span><span>OPEN<small>127.0.0.1:8420</small></span></a></div>'+
+   '<div class="card"><h4><span>WHAT IT DOES</span></h4><div class="mu" style="font-size:11px;line-height:1.7">Every cycle it reads your store (orders, stock, product pages), decides what matters, acts inside your limits and files a briefing. Price changes are capped at 15%, discounts at 25%, and high-risk actions wait for your approval. Refunds, cancellations and deletes are blocked permanently. Without a Claude key it uses built-in rules.</div></div>'+
+   '<div class="card"><h4><span>RUN IT (TERMUX)</span></h4><ol class="setup"><li>Try it on a fake store first, no keys needed:<pre data-copy>nexus commerce demo</pre></li><li>Connect your real store: <pre data-copy>cd ~/nexus-grid/commerce && python shopify_agent.py init</pre>then put your store address and <b>shpat_</b> token in config.json.</li><li>Run it every 3 hours (still dry run):<pre data-copy>nexus commerce</pre></li></ol></div>';
+  bindCopies(b);
+  reach('http://127.0.0.1:8420/').then(function(on){var n=$('#cmN',b);n.className='node '+(on?'on':'off');n.querySelector('small').textContent=on?'running':'not running'});
+}};
+
+/* ---------- LIBRARY: guides, manuals and master prompts shipped in the repo ---------- */
+var LIB=[
+ {f:'docs/library/cyber-cs-robotics-roadmap.pdf',t:'Cyber · CS · Robotics Roadmap',d:'36-month plan from zero to expert: study plan, weekly schedule, checkpoints, career path, budget.'},
+ {f:'docs/library/master-termux-course.pdf',t:'Pocket Linux: Master Termux',d:'Course package: from "what do I type?" to automating Android like a Linux workstation.'},
+ {f:'docs/library/master-prompt-ai-course.pdf',t:'Master Prompt AI Course',d:'How to talk to AI so it gives you what you want. Works with any model.'},
+ {f:'docs/library/blackarch-guide.pdf',t:'BlackArch Tools: Category Guide',d:'Which of the ~2,800 tools to reach for, category by category. Use on systems you own or are authorised to test.'},
+ {f:'docs/library/robot-arm-codex-abc.pdf',t:'Robot Arm Codex (A, B, C)',d:'6-DOF autonomous arm: Pico, Raspberry Pi 5 and ESP32 builds, offline Ollama vision brain, layered E-stop.'},
+ {f:'docs/library/robot-arm-manual-a-pico.pdf',t:'Robot Arm Manual A: Pico',d:'USB-OTG serial build.'},
+ {f:'docs/library/robot-arm-manual-c-esp32.pdf',t:'Robot Arm Manual C: ESP32',d:'Wireless hotspot (UDP) build.'},
+ {f:'robot/CLAWDECK-WIRING.md',t:'ClawDeck Wiring',d:'Power budget, common ground, channel map and E-stop for the 10-servo two-arm rig.'},
+ {f:'docs/library/sr12-wireless-rifle.pdf',t:'SR-12 Wireless Fortnite Rifle',d:'Blaster to wireless controller: Xbox board inside, Pico/ESP32 recoil.'},
+ {f:'docs/library/flipper-claude-buddy.pdf',t:'Flipper Claude Buddy',d:'Flipper Zero as a physical controller for Claude Code: sounds, vibration, approve buttons.'}
+];
+var PROMPTS=[{f:'prompts/youtube-channel-setup.txt',t:'YouTube Channel Setup Engine',d:'8 steps: model a reference channel, name, description, tags, branding prompts.'},
+             {f:'prompts/youtube-video-production.txt',t:'YouTube Video Production Engine',d:'11 steps: idea, script, scene prompts, metadata, thumbnails.'}];
+ICONS.library='<path d="M4 4.5h4v15H4zM10 4.5h4v15h-4z"/><path d="M15.6 5.2l3.8-1 3 14.5-3.8 1z"/>';
+APPS.library={name:'Library',icon:ic('library'),cat:'Learn',w:600,h:680,render:function(b){
+  b.innerHTML='<h3 class="h">LIBRARY</h3><div class="sub">guides, build manuals and master prompts · all open source, all on your phone</div><div id="lbList"></div><h4 class="h" style="font:700 11px var(--display);letter-spacing:3px;color:var(--green);margin:14px 0 8px">MASTER PROMPTS</h4><div id="lbP"></div>';
+  var L=$('#lbList',b);LIB.forEach(function(x){var a=el('a','card','<h4><span>'+esc(x.t)+'</span><span>'+(x.f.slice(-3)==='pdf'?'PDF':'DOC')+'</span></h4><div class="mu" style="font-size:11px;line-height:1.6">'+esc(x.d)+'</div>');a.href=x.f;a.target='_blank';a.rel='noopener';a.style.display='block';a.style.textDecoration='none';a.style.marginBottom='8px';L.appendChild(a)});
+  var P=$('#lbP',b);PROMPTS.forEach(function(x){var c=el('div','card','<h4><span>'+esc(x.t)+'</span></h4><div class="mu" style="font-size:11px;line-height:1.6;margin-bottom:8px">'+esc(x.d)+' Paste it into Claude to start.</div>');
+    var cp=el('button','btn sm pri','COPY PROMPT');cp.type='button';var op=el('a','btn sm ghost','VIEW');op.href=x.f;op.target='_blank';op.rel='noopener';op.style.marginLeft='6px';
+    cp.onclick=function(){fetch(x.f).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return navigator.clipboard.writeText(t)}).then(function(){toast('prompt copied')},function(){toast('copy blocked: open VIEW and copy from there')})};
+    c.appendChild(cp);c.appendChild(op);c.style.marginBottom='8px';P.appendChild(c)});
+}};
+APP_ORDER.push('nyx','commerce','library');APP_ORDER.splice(Math.max(0,APP_ORDER.indexOf('bridge')),0,'pair');
 
 
 
@@ -3397,7 +3651,7 @@ APPS.settings={name:'Config',icon:'⚙️',cat:'You',w:420,h:520,
        '</div></div>'+
      '<div class="card" id="cfInstall"></div>'+
      '<div class="card"><h4><span>DATA</span></h4><div class="col"><button class="btn sm" id="cfBackup" type="button">export my data (.json)</button><button class="btn sm ghost" id="cfImport" type="button">import data</button><button class="btn warn sm" id="cfReset" type="button">reset everything</button></div></div>'+
-     '<div class="card"><h4><span>ABOUT</span></h4><div class="mu" style="font-size:11px;line-height:1.7">CTRLZERO NEXUS v8.0 — a hacker social OS, academy, sandbox &amp; market in one page. Built by @'+esc(ME.handle)+'. '+(CAP.db?'<span class="ok">GRID online.</span>':'Running local. Publish to go live.')+'</div></div></div>';
+     '<div class="card"><h4><span>ABOUT</span></h4><div class="mu" style="font-size:11px;line-height:1.7">NEXUS CONTROL v9.0 — a hacker social OS, academy, sandbox &amp; market in one page. Built by @'+esc(ME.handle)+'. '+(CAP.db?'<span class="ok">GRID online.</span>':'Running local. Publish to go live.')+'</div></div></div>';
    var tr=$('#themes',b);if(tr)Object.keys(THEMES).forEach(function(id){var t=THEMES[id];var bn=el('button','themechip'+(ME.theme===id?' on':''));bn.type='button';bn.innerHTML='<span class="swatch" style="background:'+t.accent+'"></span>'+t.name;bn.onclick=function(){applyTheme(id);$$('#themes .themechip',b).forEach(function(x){x.classList.remove('on')});bn.classList.add('on');APPS.settings.render(b)};tr.appendChild(bn)});
    var acc=['#00ff7b','#19e0ff','#b48cff','#ffb000','#ff4466','#7dff2e'];var ab=$('#accents',b);
    acc.forEach(function(c){var bn=el('button','');bn.type='button';bn.style.cssText='width:30px;height:30px;border-radius:50%;border:2px solid '+(ME.color===c?'#fff':'transparent')+';background:'+c+';cursor:pointer';bn.setAttribute('aria-label','accent '+c);bn.onclick=function(){applyAccent(c);toast('accent updated');APPS.settings.render(b)};ab.appendChild(bn)});

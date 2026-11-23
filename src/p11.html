@@ -43,7 +43,7 @@ function oraMemAdd(f){var m=oraMem();f=(f||'').trim();if(f&&m.indexOf(f)<0){m.pu
 function oraMemDel(i){var m=oraMem();m.splice(i,1);LS.sj('grid:oramem',m)}
 function oraPickBackend(){if(ORA.backend==='claude')return CAP.sample?'claude':'offline';if(ORA.backend==='local')return 'local';if(ORA.backend==='offline')return 'offline';return CAP.sample?'claude':'auto'}
 function oraSystem(){
-  var mem=oraMem(),s="You are ORACLE, @"+ME.handle+"'s personal companion inside CTRLZERO NEXUS — direct, warm, a little hacker-confident, concise. You help with ethical security (own systems/labs only — refuse illegal targeting), coding, Termux, ESP32/Raspberry-Pi robotics, and life. Use markdown and ```code``` when it helps.";
+  var mem=oraMem(),s="You are ORACLE, @"+ME.handle+"'s personal companion inside NEXUS CONTROL — direct, warm, a little hacker-confident, concise. You help with ethical security (own systems/labs only — refuse illegal targeting), coding, Termux, ESP32/Raspberry-Pi robotics, and life. Use markdown and ```code``` when it helps.";
   if(mem.length)s+="\n\nWhat you remember about @"+ME.handle+" (use it naturally):\n- "+mem.join("\n- ");
   if(ORA.robot)s+="\n\nYou can drive a physical robot. When a physical action is clearly wanted, append ONE tag at the very end like [[do:wave]] or [[do:forward]] — simple verbs only.";
   s+="\n\nLive status of @"+ME.handle+": "+oraStats()+".";

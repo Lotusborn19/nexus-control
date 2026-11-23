@@ -1,5 +1,5 @@
 <script>
-/* ================= CTRLZERO NEXUS // AI Interface (was NEXUS // GRID) ================= */
+/* ================= NEXUS CONTROL (was NEXUS // GRID) ================= */
 (function(){
 'use strict';
 var $=function(s,r){return (r||document).querySelector(s)},
@@ -119,7 +119,7 @@ function rain(){
 }
 function bootFacts(){
   var n=navigator,cn=n.connection,ok=true;try{localStorage.setItem('grid:_probe','1');localStorage.removeItem('grid:_probe')}catch(e){ok=false}
-  var f=['CTRLZERO NEXUS 8.0 \u00b7 '+(n.platform||'web')];
+  var f=['NEXUS CONTROL 9.0 \u00b7 '+(n.platform||'web')];
   if(n.hardwareConcurrency)f.push('cpu      '+n.hardwareConcurrency+' logical cores');
   if(n.deviceMemory)f.push('memory   ~'+n.deviceMemory+' GB reported by device');
   f.push('display  '+screen.width+'x'+screen.height+' @'+(window.devicePixelRatio||1)+'x');

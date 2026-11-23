@@ -1,6 +1,6 @@
-# CTRLZERO NEXUS // AI Interface
+# NEXUS CONTROL
 
-**An AI interface for your Android phone: an agent that knows you, a real workstation, and a place to learn.** (Formerly NEXUS // GRID.)
+**One console for your Android phone: an AI agent that knows you, real device control, a crypto bot, a Shopify agent and a lab to learn in.** (Formerly NEXUS // GRID.)
 
 Free, open source, no ads, no accounts, no tracking. One HTML page that runs in any browser, installs to your home screen, and works offline. Nothing in it is simulated to look busy: if a screen is empty, it is because nobody has used it yet.
 
@@ -23,6 +23,10 @@ Free, open source, no ads, no accounts, no tracking. One HTML page that runs in 
 | **Object Cam** | Real-time object detection with your camera, running on the phone. |
 | **BYTE** | A small robot pet that walks around the screen; can use GHOST as its brain. |
 | **G1 Deck** | Your Termux terminal on Even G1 glasses. |
+| **NYX** | Crypto day-trading bot for Coinbase. Paper money by default; the strategy opens trades, AI can only veto. Live view of equity, position and log. |
+| **Commerce** | Autonomous Shopify operations agent with caps, approvals and a kill switch. Demo store built in. |
+| **Library** | Guides, robot-arm manuals, the Cyber/CS/Robotics roadmap and two master prompts. |
+| **Pair** | Connects the console to your phone with one command: `nexus open`. |
 | **Arcade** | Five small drills: trivia, a logic breach game, timing, memory, and binary. |
 | **Shell, Control, System, Automation** | A real shell, device controls, process and file views, and scheduled jobs on **your own phone**, through the Termux bridge below. |
 | **ORACLE** | A companion that runs on **your own** local model (Ollama). With no model connected it says so. It can open apps, switch themes, and drive a hobby robot. |
@@ -33,7 +37,7 @@ Free, open source, no ads, no accounts, no tracking. One HTML page that runs in 
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Lotusborn19/nexus-grid/main/install.sh | bash
-nexus start
+nexus open
 ```
 
 That installs the `nexus` command and turns on auto-start (needs the **Termux:Boot** app from F-Droid, opened once). See **[START-GUIDE.md](START-GUIDE.md)** for starting it again after you turn it off.
@@ -49,6 +53,14 @@ That installs the `nexus` command and turns on auto-start (needs the **Termux:Bo
 - **Games** with the rules in code: tic-tac-toe, connect 4, nim, 20 questions, chess (`pip install chess`).
 - **See its thinking:** every reply has a trace (what it recalled, what it sent, which tool ran). Glass Brain's GHOST tab shows them all.
 - `python ghost/ghost.py selftest` runs 23 checks offline with no API key.
+
+## Tests
+
+```sh
+python ghost/ghost.py selftest     # GHOST, 23 checks
+python ghost/life.py selftest      # life, 29 checks
+python tests/test_agents.py        # NYX + Commerce, 26 checks (no keys, no money)
+```
 
 ## Install it as an app
 

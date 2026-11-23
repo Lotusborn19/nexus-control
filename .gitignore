@@ -10,3 +10,11 @@ node_modules/
 g1/node_modules/
 g1/deckd.config.json
 __pycache__/
+commerce/config.json
+commerce/agent.db
+commerce/reports/
+commerce/HALT
+commerce/.dashboard_token
+nyx/nyx_state.json
+nyx/nyx.log
+nyx/STOP
