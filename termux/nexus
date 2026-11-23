@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# nexus - start, stop and check CTRLZERO NEXUS on your phone.
-#   nexus start | stop | restart | status | token | logs | open | g1 | update | help
+# nexus - start, stop and check NEXUS CONTROL on your phone.
+#   nexus start | stop | restart | status | token | open | logs | nyx | commerce | g1 | update | help
 set -u
 APP="${NEXUS_HOME:-$HOME/nexus-grid}"
 LOGS="$HOME/.nexus/logs"
@@ -16,6 +16,8 @@ svc_cmd() {
     ghost)  echo "$PY $APP/ghost/ghost.py" ;;
     web)    echo "$PY -m http.server 8080 --bind 127.0.0.1 --directory $APP" ;;
     g1)     echo "node $APP/g1/deckd.mjs" ;;
+    nyx)    echo "$PY nyx_trader.py --paper" ;;
+    commerce) echo "$PY shopify_agent.py" ;;
   esac
 }
 svc_url() {
@@ -23,10 +25,12 @@ svc_url() {
     bridge) echo "http://127.0.0.1:8787/ping" ;;
     ghost)  echo "http://127.0.0.1:8790/ping" ;;
     web)    echo "http://127.0.0.1:8080/manifest.webmanifest" ;;
+    commerce) echo "http://127.0.0.1:8420/" ;;
   esac
 }
 up() {   # is the service answering?
   local url; url="$(svc_url "$1")"
+  if [ "$1" = nyx ]; then pgrep -f "[n]yx_trader.py" >/dev/null; return; fi
   if [ -z "$url" ]; then pgrep -f "$(svc_cmd "$1")" >/dev/null; return; fi
   "$PY" -c "import urllib.request,sys; urllib.request.urlopen(sys.argv[1],timeout=2)" "$url" >/dev/null 2>&1
 }
@@ -46,20 +50,21 @@ case "${1:-help}" in
   start)
     need_app
     termux-wake-lock 2>/dev/null
-    echo "CTRLZERO NEXUS // starting"
+    echo "NEXUS CONTROL // starting"
     start_one bridge; start_one ghost; start_one web
     [ -f "$APP/g1/deckd.config.json" ] && [ -d "$APP/g1/node_modules/ws" ] && start_one g1
     echo ""
-    echo "Open the app:  http://localhost:8080   (or run: nexus open)"
-    echo "First time?    nexus token   then paste each token in the app (Bridge and GHOST)"
+    echo "Open it connected:  nexus open"
     ;;
   stop)
+    [ -d "$APP/nyx" ] && up nyx && touch "$APP/nyx/STOP" && echo "  NYX told to close out and stop"
+    pkill -f "[s]hopify_agent.py" 2>/dev/null && echo "  commerce stopped"
     for s in g1 web ghost bridge; do stop_one "$s"; done
     termux-wake-unlock 2>/dev/null
     ;;
   restart) "$0" stop; sleep 1; "$0" start ;;
   status)
-    for s in bridge ghost web g1; do
+    for s in bridge ghost web nyx commerce g1; do
       if up "$s"; then echo -e "  ${G}●${N} $s"; else echo -e "  ${R}○${N} $s"; fi
     done
     [ -f "$HOME/.termux/boot/start-nexus" ] && echo "  auto-start on boot: on" || echo "  auto-start on boot: off"
@@ -70,7 +75,49 @@ case "${1:-help}" in
     [ -f "$APP/g1/deckd.config.json" ] && echo "G1 deck token (G1 Deck page):   $("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['token'])" "$APP/g1/deckd.config.json")"
     ;;
   logs) tail -n 20 "$LOGS"/*.log 2>/dev/null || echo "no logs yet" ;;
-  open) termux-open-url "http://localhost:8080" 2>/dev/null || echo "open http://localhost:8080 in Chrome" ;;
+  open)
+    need_app
+    up web || "$0" start
+    # pairing link: the app reads the tokens from the address, saves them, then wipes the address
+    PAIR="$("$PY" - <<'PYEOF'
+import base64, json, os
+h = os.path.expanduser("~")
+def rd(p):
+    try:
+        return open(os.path.join(h, p)).read().strip()
+    except OSError:
+        return ""
+d = {k: v for k, v in (("b", rd(".nexus/token")), ("g", rd(".ghost/token")),
+                       ("c", rd("nexus-grid/commerce/.dashboard_token"))) if v}
+print(base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("="))
+PYEOF
+)"
+    URL="http://localhost:8080/#pair=$PAIR"
+    termux-open-url "$URL" 2>/dev/null || { echo "Open this in Chrome:"; echo "$URL"; }
+    ;;
+  nyx)
+    need_app
+    "$PY" -c "import requests" 2>/dev/null || pip install requests
+    rm -f "$APP/nyx/STOP"
+    if up nyx; then echo "  NYX already running (paper)"; else
+      ( cd "$APP/nyx" && nohup $(svc_cmd nyx) >"$LOGS/nyx.log" 2>&1 & ); sleep 2
+      up nyx && echo -e "  ${G}NYX started in PAPER mode${N} (fake money). Log: nexus logs" || { echo -e "  ${R}NYX failed${N}"; tail -5 "$LOGS/nyx.log"; }
+    fi
+    ;;
+  nyx-stop) touch "$APP/nyx/STOP"; echo "  stop sent: NYX closes any position and exits within 30s" ;;
+  commerce)
+    need_app
+    cd "$APP/commerce" || exit 1
+    pkill -f "[s]hopify_agent.py" 2>/dev/null
+    if [ "${2:-}" = demo ] || [ ! -f config.json ]; then
+      nohup "$PY" shopify_agent.py demo >"$LOGS/commerce.log" 2>&1 &
+      echo "  Commerce DEMO (fake store, dry run) -> http://127.0.0.1:8420"
+    else
+      nohup "$PY" shopify_agent.py loop >"$LOGS/commerce.log" 2>&1 &
+      echo "  Commerce running every 3h (dry run unless you changed it) -> http://127.0.0.1:8420"
+    fi
+    ;;
+  commerce-stop) pkill -f "[s]hopify_agent.py" && echo "  commerce stopped" || echo "  commerce was not running" ;;
   g1)
     need_app
     command -v node >/dev/null || pkg install -y nodejs-lts
@@ -91,7 +138,8 @@ case "${1:-help}" in
   boot-on)  mkdir -p "$HOME/.termux/boot"; install -m 755 "$APP/termux/boot-nexus.sh" "$HOME/.termux/boot/start-nexus"; echo "auto-start on (needs the Termux:Boot app, opened once)" ;;
   *)
     cat <<EOF
-CTRLZERO NEXUS // AI Interface
+NEXUS CONTROL
+  nexus open       start everything and open the console, already connected
   nexus start      start the bridge, GHOST and the local app server
   nexus stop       stop everything
   nexus restart    stop, then start
@@ -99,6 +147,9 @@ CTRLZERO NEXUS // AI Interface
   nexus token      print the tokens to paste into the app
   nexus open       open the app in your browser
   nexus logs       last lines of every log
+  nexus nyx        start the NYX crypto bot in PAPER mode (fake money)
+  nexus nyx-stop   NYX closes any position and stops
+  nexus commerce   start the Shopify agent (demo store until you add config.json)
   nexus g1         set up and start the Even G1 deck engine
   nexus update     get the newest version from GitHub
   nexus boot-on    start automatically when the phone turns on

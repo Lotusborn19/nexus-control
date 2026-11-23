@@ -1,0 +1,132 @@
+<script>
+/* ================= NEXUS CONTROL: pairing, link matrix, NYX, Commerce, Library =================
+   Pairing: `nexus open` in Termux opens this page with #pair=<tokens>. The page saves them and
+   wipes the address, so Bridge + GHOST connect without any copy-paste. */
+(function pairFromHash(){
+  var m=/^#pair=([A-Za-z0-9_-]+)$/.exec(location.hash||'');if(!m)return;
+  try{
+    var j=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));
+    if(j.b){BRIDGE.token=String(j.b);saveBridge()}
+    if(j.g){GH.token=String(j.g);ghSave()}
+    if(j.c)LS.set('grid:commerceTok',String(j.c));
+    LS.set('grid:paired',String(Date.now()));
+  }catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+})();
+
+/* ---------- link matrix (home) ---------- */
+var LINKS=[
+ {id:'bridge',name:'BRIDGE',what:'phone control',open:'bridge',probe:function(){return bridgeCall('/ping',{timeout:2500}).then(function(){return true})}},
+ {id:'ghost',name:'GHOST',what:'ai agent',open:'ghost',probe:function(){return ghCall('/status').then(function(){return true})}},
+ {id:'nyx',name:'NYX',what:'crypto bot',open:'nyx',probe:function(){return nyxState().then(function(s){return s.running})}},
+ {id:'commerce',name:'COMMERCE',what:'shopify agent',open:'commerce',probe:function(){return reach('http://127.0.0.1:8420/')}}
+];
+function reach(url){var c=new AbortController(),t=setTimeout(function(){c.abort()},2500);
+  return fetch(url,{mode:'no-cors',cache:'no-store',signal:c.signal}).then(function(){clearTimeout(t);return true},function(){clearTimeout(t);return false})}
+function paintLinks(){
+  var box=$('#lmx');if(!box)return;
+  if(!box.childElementCount)LINKS.forEach(function(L){var n=el('button','node na','<span class="pip"></span><span>'+L.name+'<small>'+L.what+' · checking</small></span>');n.type='button';n.dataset.open=L.open;n.id='lmx-'+L.id;box.appendChild(n)});
+  LINKS.forEach(function(L){
+    var n=$('#lmx-'+L.id);
+    Promise.resolve().then(L.probe).then(function(on){return !!on},function(){return false}).then(function(on){
+      var needsTok=(L.id==='bridge'&&!BRIDGE.token)||(L.id==='ghost'&&!GH.token);
+      n.className='node '+(on?'on':needsTok?'na':'off');
+      n.querySelector('small').textContent=L.what+' · '+(on?'online':needsTok?'not paired':L.id==='nyx'?'stopped':'offline');
+    });
+  });
+}
+setTimeout(function(){paintLinks();setInterval(paintLinks,20000)},1200);
+document.addEventListener('click',function(e){if(e.target.closest('#lmxPair'))openApp('pair')});
+
+ICONS.pair='<path d="M9 7H6a5 5 0 0 0 0 10h3M15 7h3a5 5 0 0 1 0 10h-3M8 12h8"/>';
+APPS.pair={name:'Pair',icon:ic('pair'),cat:'Device',w:520,h:560,render:function(b){
+  b.innerHTML='<h3 class="h">PAIR</h3><div class="sub">connect this console to the services on your phone · one command, no copy-paste</div>'+
+   '<div class="card"><h4><span>ONE STEP</span></h4><div class="mu" style="font-size:11px;line-height:1.7;margin-bottom:8px">In Termux, run this. It starts everything and opens this console already connected:</div><pre data-copy class="in" style="padding:10px">nexus open</pre></div>'+
+   '<div class="card"><h4><span>STATUS</span><span class="mu" id="prWhen"></span></h4><div class="lmx" id="prL"></div></div>'+
+   '<div class="card"><h4><span>BY HAND</span></h4><div class="mu" style="font-size:11px;line-height:1.7"><b>nexus token</b> prints each token. Paste the Bridge token in <b>Bridge</b> and the GHOST token in <b>GHOST → LINK</b>.</div></div>';
+  bindCopies(b);
+  var when=LS.get('grid:paired');$('#prWhen',b).textContent=when?'last paired '+ago(+when)+' ago':'never paired';
+  var box=$('#prL',b);LINKS.forEach(function(L){var n=el('div','node na','<span class="pip"></span><span>'+L.name+'<small>checking</small></span>');box.appendChild(n);
+    Promise.resolve().then(L.probe).then(function(on){return !!on},function(){return false}).then(function(on){n.className='node '+(on?'on':'off');n.querySelector('small').textContent=on?'online':'not reachable'})});
+}};
+
+/* ---------- NYX: the crypto trading bot (nyx/nyx_trader.py), read and steered through the bridge ---------- */
+function nyxSh(cmd){return bridgeCall('/run',{method:'POST',body:{cmd:cmd},timeout:15000})}
+function nyxState(){
+  if(!BRIDGE.token)return Promise.reject(new Error('pair the bridge first'));
+  return nyxSh('cd ~/nexus-grid/nyx 2>/dev/null || exit 3; pgrep -f "[n]yx_trader.py" >/dev/null && echo RUNNING || echo STOPPED; cat nyx_state.json 2>/dev/null; echo; echo @@LOG; tail -n 25 nyx.log 2>/dev/null')
+    .then(function(r){
+      if(r.code===3)throw new Error('NYX is not installed: run the installer');
+      var out=r.out||'',parts=out.split('@@LOG'),head=parts[0],log=(parts[1]||'').trim();
+      var running=/^RUNNING/.test(head),js=head.replace(/^(RUNNING|STOPPED)\s*/,'').trim(),st=null;
+      try{st=js?JSON.parse(js):null}catch(e){}
+      return {running:running,state:st,log:log};
+    });
+}
+ICONS.nyx='<path d="M3.5 17.5l5-6 3.5 3.5 7.5-9"/><path d="M15 6h4.5v4.5"/><path d="M3.5 20.5h17"/>';
+APPS.nyx={name:'NYX',icon:ic('nyx'),cat:'Earn',w:620,h:700,render:function(b){
+  b.innerHTML='<h3 class="h">NYX</h3><div class="sub">crypto day-trading bot for Coinbase · paper money by default · the strategy decides, AI can only veto</div>'+
+   '<div class="readout" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-bottom:10px" id="nxR"></div>'+
+   '<div class="row" style="margin-bottom:10px"><button class="btn pri" id="nxGo">START PAPER</button><button class="btn warn" id="nxStop">STOP (FLAT)</button><button class="btn" id="nxDoc">WHY NO TRADES?</button><button class="btn ghost" id="nxRef">REFRESH</button></div>'+
+   '<div class="card"><h4><span>OPEN POSITION</span></h4><div id="nxPos" class="mu" style="font-size:11px">—</div></div>'+
+   '<div class="card"><h4><span>CLOSED TRADES</span></h4><div id="nxHist" class="mu" style="font-size:11px">—</div></div>'+
+   '<div class="card"><h4><span>LOG</span></h4><pre id="nxLog" style="font:10px/1.55 var(--mono);white-space:pre-wrap;max-height:220px;overflow:auto;color:var(--green-soft)">—</pre></div>'+
+   '<div class="note">Live trading is never started from here. It needs Coinbase keys and the flag --i-understand, typed by you in Termux, after weeks of paper trading. Fees eat most edges at short timeframes; NYX tells you when that is why it is not trading.</div>';
+  var R=$('#nxR',b);
+  function cell(k,v,c){return '<div style="background:var(--ink);padding:8px;text-align:center"><b style="display:block;font:700 15px var(--mono);color:'+(c||'var(--green)')+'">'+esc(v)+'</b><span style="font-size:9px;letter-spacing:1px;color:var(--mute)">'+k+'</span></div>'}
+  function load(){
+    R.innerHTML=cell('STATUS','…');
+    nyxState().then(function(x){
+      var s=x.state||{},eq=s.equity!=null?'$'+Number(s.equity).toFixed(2):'—',day=s.day_start_equity?((s.equity-s.day_start_equity)/s.day_start_equity*100):null;
+      R.innerHTML=cell('STATUS',x.running?'RUNNING':'STOPPED',x.running?'var(--green)':'var(--mute)')+cell('EQUITY',eq)+cell('TODAY',day==null?'—':(day>=0?'+':'')+day.toFixed(2)+'%',day<0?'var(--red)':'var(--green)')+cell('STATE',s.halted?'HALTED':'ARMED',s.halted?'var(--amber)':'var(--green)');
+      var p=s.position;$('#nxPos',b).textContent=p?(p.side.toUpperCase()+' '+p.size+' @ '+Number(p.entry).toFixed(2)+'  ·  stop '+Number(p.stop).toFixed(2)+'  ·  target '+Number(p.target).toFixed(2)):(s.halted?'halted: '+s.halt_reason:'flat');
+      var h=(s.history||[]).slice(-12).reverse();
+      $('#nxHist',b).innerHTML=h.length?h.map(function(t){return '<div class="item" style="display:flex;gap:8px;border-bottom:1px solid var(--hair);padding:5px 0"><span style="flex:1">'+esc(t.side)+' '+esc(t.entry)+' → '+esc(t.exit)+' <span class="mu">'+esc(t.why)+'</span></span><b style="color:'+(t.pnl>=0?'var(--green)':'var(--red)')+'">'+(t.pnl>=0?'+':'')+esc(t.pnl)+'</b></div>'}).join(''):'no closed trades yet';
+      $('#nxLog',b).textContent=x.log||'no log yet - start NYX';
+    },function(e){R.innerHTML=cell('STATUS','NO LINK','var(--red)');$('#nxLog',b).textContent=e.message+'\n\nPair the bridge (Pair app) and run the installer.'});
+  }
+  function act(cmd,msg){nyxSh(cmd).then(function(r){toast(msg);setTimeout(load,1500)},function(e){toast(e.message)})}
+  $('#nxGo',b).onclick=function(){act('nexus nyx','NYX starting (paper)')};
+  $('#nxStop',b).onclick=function(){act('touch ~/nexus-grid/nyx/STOP','stop sent: NYX closes any position and exits')};
+  $('#nxDoc',b).onclick=function(){$('#nxLog',b).textContent='running diagnosis (reads live candles, ~20s)…';
+    bridgeCall('/run',{method:'POST',body:{cmd:'cd ~/nexus-grid/nyx && python nyx_doctor.py 2>&1 | grep -v "^20"'},timeout:40000}).then(function(r){$('#nxLog',b).textContent=(r.out||'')+(r.err||'')},function(e){$('#nxLog',b).textContent=e.message})};
+  $('#nxRef',b).onclick=load;load();
+}};
+
+/* ---------- COMMERCE: the Shopify operations agent (commerce/shopify_agent.py) ---------- */
+ICONS.commerce='<path d="M4 8h16l-1.5 11h-13z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/><path d="M9 13h6"/>';
+APPS.commerce={name:'Commerce',icon:ic('commerce'),cat:'Earn',w:560,h:620,render:function(b){
+  b.innerHTML='<h3 class="h">COMMERCE</h3><div class="sub">autonomous Shopify operations agent · dry run until you switch it live</div>'+
+   '<div class="lmx" style="margin-bottom:10px"><div class="node na" id="cmN"><span class="pip"></span><span>DASHBOARD<small>checking</small></span></div><a class="node" href="http://127.0.0.1:8420/" target="_blank" rel="noopener" style="text-decoration:none"><span class="pip" style="background:var(--cyan)"></span><span>OPEN<small>127.0.0.1:8420</small></span></a></div>'+
+   '<div class="card"><h4><span>WHAT IT DOES</span></h4><div class="mu" style="font-size:11px;line-height:1.7">Every cycle it reads your store (orders, stock, product pages), decides what matters, acts inside your limits and files a briefing. Price changes are capped at 15%, discounts at 25%, and high-risk actions wait for your approval. Refunds, cancellations and deletes are blocked permanently. Without a Claude key it uses built-in rules.</div></div>'+
+   '<div class="card"><h4><span>RUN IT (TERMUX)</span></h4><ol class="setup"><li>Try it on a fake store first, no keys needed:<pre data-copy>nexus commerce demo</pre></li><li>Connect your real store: <pre data-copy>cd ~/nexus-grid/commerce && python shopify_agent.py init</pre>then put your store address and <b>shpat_</b> token in config.json.</li><li>Run it every 3 hours (still dry run):<pre data-copy>nexus commerce</pre></li></ol></div>';
+  bindCopies(b);
+  reach('http://127.0.0.1:8420/').then(function(on){var n=$('#cmN',b);n.className='node '+(on?'on':'off');n.querySelector('small').textContent=on?'running':'not running'});
+}};
+
+/* ---------- LIBRARY: guides, manuals and master prompts shipped in the repo ---------- */
+var LIB=[
+ {f:'docs/library/cyber-cs-robotics-roadmap.pdf',t:'Cyber · CS · Robotics Roadmap',d:'36-month plan from zero to expert: study plan, weekly schedule, checkpoints, career path, budget.'},
+ {f:'docs/library/master-termux-course.pdf',t:'Pocket Linux: Master Termux',d:'Course package: from "what do I type?" to automating Android like a Linux workstation.'},
+ {f:'docs/library/master-prompt-ai-course.pdf',t:'Master Prompt AI Course',d:'How to talk to AI so it gives you what you want. Works with any model.'},
+ {f:'docs/library/blackarch-guide.pdf',t:'BlackArch Tools: Category Guide',d:'Which of the ~2,800 tools to reach for, category by category. Use on systems you own or are authorised to test.'},
+ {f:'docs/library/robot-arm-codex-abc.pdf',t:'Robot Arm Codex (A, B, C)',d:'6-DOF autonomous arm: Pico, Raspberry Pi 5 and ESP32 builds, offline Ollama vision brain, layered E-stop.'},
+ {f:'docs/library/robot-arm-manual-a-pico.pdf',t:'Robot Arm Manual A: Pico',d:'USB-OTG serial build.'},
+ {f:'docs/library/robot-arm-manual-c-esp32.pdf',t:'Robot Arm Manual C: ESP32',d:'Wireless hotspot (UDP) build.'},
+ {f:'robot/CLAWDECK-WIRING.md',t:'ClawDeck Wiring',d:'Power budget, common ground, channel map and E-stop for the 10-servo two-arm rig.'},
+ {f:'docs/library/sr12-wireless-rifle.pdf',t:'SR-12 Wireless Fortnite Rifle',d:'Blaster to wireless controller: Xbox board inside, Pico/ESP32 recoil.'},
+ {f:'docs/library/flipper-claude-buddy.pdf',t:'Flipper Claude Buddy',d:'Flipper Zero as a physical controller for Claude Code: sounds, vibration, approve buttons.'}
+];
+var PROMPTS=[{f:'prompts/youtube-channel-setup.txt',t:'YouTube Channel Setup Engine',d:'8 steps: model a reference channel, name, description, tags, branding prompts.'},
+             {f:'prompts/youtube-video-production.txt',t:'YouTube Video Production Engine',d:'11 steps: idea, script, scene prompts, metadata, thumbnails.'}];
+ICONS.library='<path d="M4 4.5h4v15H4zM10 4.5h4v15h-4z"/><path d="M15.6 5.2l3.8-1 3 14.5-3.8 1z"/>';
+APPS.library={name:'Library',icon:ic('library'),cat:'Learn',w:600,h:680,render:function(b){
+  b.innerHTML='<h3 class="h">LIBRARY</h3><div class="sub">guides, build manuals and master prompts · all open source, all on your phone</div><div id="lbList"></div><h4 class="h" style="font:700 11px var(--display);letter-spacing:3px;color:var(--green);margin:14px 0 8px">MASTER PROMPTS</h4><div id="lbP"></div>';
+  var L=$('#lbList',b);LIB.forEach(function(x){var a=el('a','card','<h4><span>'+esc(x.t)+'</span><span>'+(x.f.slice(-3)==='pdf'?'PDF':'DOC')+'</span></h4><div class="mu" style="font-size:11px;line-height:1.6">'+esc(x.d)+'</div>');a.href=x.f;a.target='_blank';a.rel='noopener';a.style.display='block';a.style.textDecoration='none';a.style.marginBottom='8px';L.appendChild(a)});
+  var P=$('#lbP',b);PROMPTS.forEach(function(x){var c=el('div','card','<h4><span>'+esc(x.t)+'</span></h4><div class="mu" style="font-size:11px;line-height:1.6;margin-bottom:8px">'+esc(x.d)+' Paste it into Claude to start.</div>');
+    var cp=el('button','btn sm pri','COPY PROMPT');cp.type='button';var op=el('a','btn sm ghost','VIEW');op.href=x.f;op.target='_blank';op.rel='noopener';op.style.marginLeft='6px';
+    cp.onclick=function(){fetch(x.f).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return navigator.clipboard.writeText(t)}).then(function(){toast('prompt copied')},function(){toast('copy blocked: open VIEW and copy from there')})};
+    c.appendChild(cp);c.appendChild(op);c.style.marginBottom='8px';P.appendChild(c)});
+}};
+APP_ORDER.push('nyx','commerce','library');APP_ORDER.splice(Math.max(0,APP_ORDER.indexOf('bridge')),0,'pair');
+</script>

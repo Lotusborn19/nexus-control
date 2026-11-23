@@ -1,7 +1,7 @@
 <script>
 /* ================= GLASS BRAIN: a neural network with nothing hidden =================
    2 inputs -> 8 tanh -> 8 tanh -> 1 sigmoid. Full-batch backprop with momentum.
-   Everything it "knows" is the W/B numbers below. MIT, part of CTRLZERO NEXUS. */
+   Everything it "knows" is the W/B numbers below. MIT, part of NEXUS CONTROL. */
 var GB={L:[2,8,8,1],W:null,B:null,vW:null,vB:null,pts:[],probe:{x:.3,y:-.2},steps:0,loss:[],last:null,lr:.3};
 function gbInit(){
   var L=GB.L;GB.W=[];GB.B=[];GB.vW=[];GB.vB=[];
@@ -167,7 +167,7 @@ APPS.brain={name:'Glass Brain',icon:ic('glass'),cat:'Learn',w:640,h:720,
    $('#gbLr',b).oninput=function(){GB.lr=+this.value;$('#gbLrV',b).textContent=GB.lr.toFixed(2)};
    $$('#gbTabs .tab',b).forEach(function(t){t.onclick=function(){view=t.dataset.v;$$('#gbTabs .tab',b).forEach(function(x){x.classList.toggle('on',x===t)});
      $('#gbSee',b).style.display=view==='see'?'':'none';$('#gbThink',b).style.display=view==='think'?'':'none';$('#gbSrc',b).style.display=view==='src'?'':'none';$('#gbGh',b).style.display=view==='ghost'?'':'none';if(view==='ghost')ghostView();all()}});
-   $('#gbCode',b).textContent=['/* GLASS BRAIN · MIT · CTRLZERO NEXUS */','var GB = '+JSON.stringify({L:GB.L,lr:GB.lr})+';',gbInit,gbForward,gbTrain,gbParams,gbPreset].map(String).join('\n\n');
+   $('#gbCode',b).textContent=['/* GLASS BRAIN · MIT · NEXUS CONTROL */','var GB = '+JSON.stringify({L:GB.L,lr:GB.lr})+';',gbInit,gbForward,gbTrain,gbParams,gbPreset].map(String).join('\n\n');
    (function loop(){
      if(!W.isConnected)return;
      if(run&&GB.pts.length){for(var k=0;k<5;k++)GB.last=gbTrain();if(frame%2===0){GB.loss.push(GB.last.loss);if(GB.loss.length>300)GB.loss.shift()}

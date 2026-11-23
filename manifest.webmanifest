@@ -1,6 +1,6 @@
 {
-  "name": "CTRLZERO NEXUS // AI Interface",
-  "short_name": "CTRLZERO",
+  "name": "NEXUS CONTROL",
+  "short_name": "NEXUS CTRL",
   "description": "Turn your Android phone into a hacker workstation and learn to use it.",
   "start_url": "./",
   "scope": "./",

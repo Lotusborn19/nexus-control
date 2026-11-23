@@ -13,7 +13,7 @@ function openApp(id){
   if(openApps[id]){var w=openApps[id];w.hidden=false;focusWin(w);if(a.onFocus)a.onFocus(w);return}
   var w=el('section','win');w.dataset.app=id;w.setAttribute('role','dialog');w.setAttribute('aria-label',a.name);
   if(isMobile())w.classList.add('max');
-  else{var n=winSeed++;w.style.left=(24+n*26%180)+'px';w.style.top=(20+n*24%120)+'px';
+  else{var n=winSeed++;w.style.left=(24+n*26%180)+'px';w.style.top=(52+n*24%120)+'px';
     w.style.width=Math.min(a.w||560,innerWidth-40)+'px';w.style.height=Math.min(a.h||520,innerHeight-120)+'px'}
   w.innerHTML='<div class="tb"><span class="t">'+a.icon+' <span class="tn">'+esc(a.name)+'</span><span class="tpath">nexus://'+esc(id)+'</span></span>'+
     '<button class="wb mx" type="button" data-w="max" aria-label="Maximize">▢</button>'+

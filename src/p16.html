@@ -3,7 +3,7 @@
 var FB_ENDPOINT='https://nexus-grid-xuzj.netlify.app/';   // Netlify accepts form posts at any path on the site
 function fbContext(){
   var where=window.NexusNative?'android-app':isInstalled()?'installed-web':/netlify\.app$/.test(location.hostname)?'web':location.protocol==='file:'?'local-file':location.hostname||'unknown';
-  return 'v8.0 · '+where+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,160);
+  return 'v9.0 · '+where+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,160);
 }
 function fbSend(data){
   var body=new URLSearchParams(Object.assign({'form-name':'feedback','bot-field':''},data)).toString();
