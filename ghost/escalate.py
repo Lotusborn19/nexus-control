@@ -95,7 +95,7 @@ def _ask(question: str, context: str = "") -> str:
     _budget["calls"] += 1
 
     if provider == "gemini":
-        model = os.environ.get("BIG_MODEL", "gemini-2.5-flash")
+        model = os.environ.get("BIG_MODEL", "gemini-flash-latest")
         out = _post(
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{model}:generateContent?key={key}",
