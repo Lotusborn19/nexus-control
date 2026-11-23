@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBJECT CAM v3</title>
+<style>
+  :root { --g:#00ff66; --bg:#000; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--g); font-family:monospace; }
+  #wrap { position:relative; width:100%; max-width:640px; margin:0 auto; }
+  video, canvas { width:100%; display:block; }
+  canvas { position:absolute; left:0; top:0; pointer-events:none; }
+  #bar { position:relative; z-index:10; padding:12px 8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button { touch-action:manipulation; min-width:110px; min-height:56px; font-size:18px; background:#001a0a; color:var(--g); border:1px solid var(--g); padding:10px 14px; font-family:inherit; }
+  #status { padding:0 8px; font-size:13px; }
+  #list { padding:8px; font-size:13px; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <video id="video" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+</div>
+<div id="bar">
+  <button id="start">START</button>
+  <button id="flip">FLIP CAM</button>
+  <span id="fps">FPS: 0</span>
+</div>
+<div id="status">Idle</div>
+<div id="list"></div>
+
+<script>
+"use strict";
+
+// ---- Camera: owns the video stream ----
+class Camera {
+  constructor(videoEl) {
+    this.video = videoEl;
+    this.stream = null;
+    this.facing = "environment";
+  }
+  async start() {
+    this.stop();
+    this.stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: this.facing, width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+    this.video.srcObject = this.stream;
+    await new Promise(r => (this.video.onloadedmetadata = r));
+    await this.video.play();
+  }
+  stop() {
+    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    this.stream = null;
+  }
+  async flip() {
+    this.facing = this.facing === "environment" ? "user" : "environment";
+    await this.start();
+  }
+  get width() { return this.video.videoWidth; }
+  get height() { return this.video.videoHeight; }
+}
+
+// ---- Detector: owns the model ----
+class Detector {
+  constructor(minScore = 0.5) {
+    this.model = null;
+    this.minScore = minScore;
+  }
+  static loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = src;
+      el.onload = resolve;
+      el.onerror = () => reject(new Error("Could not download " + src.split("/").slice(-1)[0] + " (check internet)"));
+      document.head.appendChild(el);
+    });
+  }
+  async load(onStatus) {
+    if (!window.tf) {
+      onStatus("Downloading AI engine (1/2)...");
+      await Detector.loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");
+    }
+    if (!window.cocoSsd) {
+      onStatus("Downloading object model (2/2)...");
+      await Detector.loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");
+    }
+    onStatus("Starting model...");
+    this.model = await cocoSsd.load({ base: "lite_mobilenet_v2" });
+  }
+  async detect(videoEl) {
+    const all = await this.model.detect(videoEl);
+    return all.filter(d => d.score >= this.minScore);
+  }
+}
+
+// ---- Renderer: owns the overlay canvas ----
+class Renderer {
+  constructor(canvasEl) {
+    this.canvas = canvasEl;
+    this.ctx = canvasEl.getContext("2d");
+  }
+  resize(w, h) { this.canvas.width = w; this.canvas.height = h; }
+  draw(detections) {
+    const { ctx, canvas } = this;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 2;
+    ctx.font = "16px monospace";
+    for (const d of detections) {
+      const [x, y, w, h] = d.bbox;
+      const label = `${d.class} ${Math.round(d.score * 100)}%`;
+      ctx.strokeStyle = "#00ff66";
+      ctx.strokeRect(x, y, w, h);
+      const tw = ctx.measureText(label).width + 8;
+      ctx.fillStyle = "#00ff66";
+      ctx.fillRect(x, Math.max(0, y - 20), tw, 20);
+      ctx.fillStyle = "#000";
+      ctx.fillText(label, x + 4, Math.max(14, y - 5));
+    }
+  }
+}
+
+// ---- App: wires everything together ----
+class App {
+  constructor() {
+    this.camera = new Camera(document.getElementById("video"));
+    this.detector = new Detector(0.5);
+    this.renderer = new Renderer(document.getElementById("overlay"));
+    this.statusEl = document.getElementById("status");
+    this.listEl = document.getElementById("list");
+    this.fpsEl = document.getElementById("fps");
+    this.running = false;
+    this.frames = 0;
+    this.lastFpsTime = performance.now();
+
+    const bind = (id, fn) => {
+      const el = document.getElementById(id);
+      let last = 0;
+      const run = e => {
+        const now = Date.now();
+        if (now - last < 600) return;
+        last = now;
+        fn();
+      };
+      el.addEventListener("click", run);
+      el.addEventListener("pointerup", run);
+      el.addEventListener("touchend", run);
+    };
+    bind("start", () => this.toggle());
+    bind("flip", () => this.flip());
+  }
+  setStatus(t) { this.statusEl.textContent = t; }
+
+  async toggle() {
+    if (this.running) { this.stop(); return; }
+    try {
+      this.setStatus("Starting camera...");
+      await this.camera.start();
+      this.renderer.resize(this.camera.width, this.camera.height);
+      if (!this.detector.model) {
+        await this.detector.load(t => this.setStatus(t));
+      }
+      this.running = true;
+      document.getElementById("start").textContent = "STOP";
+      this.setStatus("Running");
+      this.loop();
+    } catch (e) {
+      this.setStatus("Error: " + e.message);
+    }
+  }
+  stop() {
+    this.running = false;
+    this.camera.stop();
+    this.renderer.draw([]);
+    document.getElementById("start").textContent = "START";
+    this.setStatus("Stopped");
+  }
+  async flip() {
+    if (!this.running) return;
+    await this.camera.flip();
+    this.renderer.resize(this.camera.width, this.camera.height);
+  }
+  async loop() {
+    if (!this.running) return;
+    const dets = await this.detector.detect(this.camera.video);
+    this.renderer.draw(dets);
+    this.listEl.textContent = dets.length
+      ? dets.map(d => `${d.class} ${Math.round(d.score * 100)}%`).join("\n")
+      : "No objects";
+    this.frames++;
+    const now = performance.now();
+    if (now - this.lastFpsTime >= 1000) {
+      this.fpsEl.textContent = "FPS: " + this.frames;
+      this.frames = 0;
+      this.lastFpsTime = now;
+    }
+    requestAnimationFrame(() => this.loop());
+  }
+}
+
+window.addEventListener("error", e => {
+  document.getElementById("status").textContent = "JS error: " + e.message;
+});
+new App();
+document.getElementById("status").textContent = "Ready - tap START";
+</script>
+</body>
+</html>

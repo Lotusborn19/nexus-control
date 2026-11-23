@@ -1,0 +1,108 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# nexus - start, stop and check CTRLZERO NEXUS on your phone.
+#   nexus start | stop | restart | status | token | logs | open | g1 | update | help
+set -u
+APP="${NEXUS_HOME:-$HOME/nexus-grid}"
+LOGS="$HOME/.nexus/logs"
+mkdir -p "$LOGS"
+PY="$(command -v python || command -v python3)"
+G='\033[1;32m'; R='\033[1;31m'; D='\033[0;32m'; N='\033[0m'
+[ "${NO_COLOR:-}" ] && G='' && R='' && D='' && N=''
+
+# name | match pattern for pgrep | start command | health URL
+svc_cmd() {
+  case "$1" in
+    bridge) echo "$PY $APP/bridge/nexus-bridge.py" ;;
+    ghost)  echo "$PY $APP/ghost/ghost.py" ;;
+    web)    echo "$PY -m http.server 8080 --bind 127.0.0.1 --directory $APP" ;;
+    g1)     echo "node $APP/g1/deckd.mjs" ;;
+  esac
+}
+svc_url() {
+  case "$1" in
+    bridge) echo "http://127.0.0.1:8787/ping" ;;
+    ghost)  echo "http://127.0.0.1:8790/ping" ;;
+    web)    echo "http://127.0.0.1:8080/manifest.webmanifest" ;;
+  esac
+}
+up() {   # is the service answering?
+  local url; url="$(svc_url "$1")"
+  if [ -z "$url" ]; then pgrep -f "$(svc_cmd "$1")" >/dev/null; return; fi
+  "$PY" -c "import urllib.request,sys; urllib.request.urlopen(sys.argv[1],timeout=2)" "$url" >/dev/null 2>&1
+}
+start_one() {
+  if up "$1"; then echo -e "  ${D}$1 already running${N}"; return; fi
+  ( cd "$APP" && nohup $(svc_cmd "$1") >"$LOGS/$1.log" 2>&1 & )
+  for _ in 1 2 3 4 5 6 7 8 9 10; do up "$1" && break; sleep 1; done
+  if up "$1"; then echo -e "  ${G}$1 started${N}"; else echo -e "  ${R}$1 failed - last lines of $LOGS/$1.log:${N}"; tail -5 "$LOGS/$1.log"; fi
+}
+stop_one() { pkill -f "$(svc_cmd "$1")" 2>/dev/null && echo "  $1 stopped" || echo "  $1 was not running"; }
+
+need_app() {
+  [ -d "$APP" ] || { echo -e "${R}$APP not found. Run the installer first:${N}"; echo "curl -fsSL https://raw.githubusercontent.com/Lotusborn19/nexus-grid/main/install.sh | bash"; exit 1; }
+}
+
+case "${1:-help}" in
+  start)
+    need_app
+    termux-wake-lock 2>/dev/null
+    echo "CTRLZERO NEXUS // starting"
+    start_one bridge; start_one ghost; start_one web
+    [ -f "$APP/g1/deckd.config.json" ] && [ -d "$APP/g1/node_modules/ws" ] && start_one g1
+    echo ""
+    echo "Open the app:  http://localhost:8080   (or run: nexus open)"
+    echo "First time?    nexus token   then paste each token in the app (Bridge and GHOST)"
+    ;;
+  stop)
+    for s in g1 web ghost bridge; do stop_one "$s"; done
+    termux-wake-unlock 2>/dev/null
+    ;;
+  restart) "$0" stop; sleep 1; "$0" start ;;
+  status)
+    for s in bridge ghost web g1; do
+      if up "$s"; then echo -e "  ${G}●${N} $s"; else echo -e "  ${R}○${N} $s"; fi
+    done
+    [ -f "$HOME/.termux/boot/start-nexus" ] && echo "  auto-start on boot: on" || echo "  auto-start on boot: off"
+    ;;
+  token)
+    echo "Bridge token (NEXUS > Bridge):  $(cat "$HOME/.nexus/token" 2>/dev/null || echo 'start the bridge first: nexus start')"
+    echo "GHOST token  (NEXUS > GHOST):   $(cat "$HOME/.ghost/token" 2>/dev/null || echo 'start GHOST first: nexus start')"
+    [ -f "$APP/g1/deckd.config.json" ] && echo "G1 deck token (G1 Deck page):   $("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['token'])" "$APP/g1/deckd.config.json")"
+    ;;
+  logs) tail -n 20 "$LOGS"/*.log 2>/dev/null || echo "no logs yet" ;;
+  open) termux-open-url "http://localhost:8080" 2>/dev/null || echo "open http://localhost:8080 in Chrome" ;;
+  g1)
+    need_app
+    command -v node >/dev/null || pkg install -y nodejs-lts
+    if [ ! -d "$APP/g1/node_modules/ws" ]; then (cd "$APP/g1" && npm install --no-audit --no-fund ws@8) || exit 1; fi
+    if [ ! -f "$APP/g1/deckd.config.json" ]; then
+      "$PY" -c "import json,secrets,sys;json.dump({'port':8788,'token':secrets.token_urlsafe(18),'safeMode':True},open(sys.argv[1],'w'),indent=1)" "$APP/g1/deckd.config.json"
+      chmod 600 "$APP/g1/deckd.config.json"
+    fi
+    start_one g1
+    echo "G1 Deck: http://localhost:8080/g1/g1-deck.html   token: nexus token"
+    ;;
+  update)
+    need_app
+    git -C "$APP" pull --ff-only && install -m 755 "$APP/termux/nexus" "$PREFIX/bin/nexus" && \
+      install -m 755 "$APP/termux/boot-nexus.sh" "$HOME/.termux/boot/start-nexus" && echo "updated. run: nexus restart"
+    ;;
+  boot-off) rm -f "$HOME/.termux/boot/start-nexus"; echo "auto-start off" ;;
+  boot-on)  mkdir -p "$HOME/.termux/boot"; install -m 755 "$APP/termux/boot-nexus.sh" "$HOME/.termux/boot/start-nexus"; echo "auto-start on (needs the Termux:Boot app, opened once)" ;;
+  *)
+    cat <<EOF
+CTRLZERO NEXUS // AI Interface
+  nexus start      start the bridge, GHOST and the local app server
+  nexus stop       stop everything
+  nexus restart    stop, then start
+  nexus status     what is running
+  nexus token      print the tokens to paste into the app
+  nexus open       open the app in your browser
+  nexus logs       last lines of every log
+  nexus g1         set up and start the Even G1 deck engine
+  nexus update     get the newest version from GitHub
+  nexus boot-on    start automatically when the phone turns on
+  nexus boot-off   stop starting automatically
+EOF
+    ;;
+esac

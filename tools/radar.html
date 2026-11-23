@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEXUS RADAR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: status strip on top, live launch feed on the left, the selected token's six modules on the right,
+   honest outcome log underneath. One deliberate dark world: a phosphor console, signal colors only for state. */
+:root{
+  --bg:#060b08; --panel:#0b130e; --panel2:#0f1a13; --line:#1c2e22; --line2:#27402f;
+  --fg:#d6eadb; --dim:#7f9a87; --faint:#4f6656;
+  --phos:#3cff8f; --phos2:#1fbf66; --ice:#7fe3ff;
+  --ok:#3cff8f; --warn:#ffb547; --bad:#ff5a5f; --info:#7fe3ff;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --disp:"Chakra Petch","IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:13px/1.45 var(--mono);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:12px 40px;font-variant-numeric:tabular-nums}
+a{color:var(--ice);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--phos2)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ice);outline-offset:1px}
+button.primary{background:#103a22;border-color:var(--phos2);color:var(--phos)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{background:#07100a;border:1px solid var(--line2);border-radius:6px;padding:6px 8px;min-width:0}
+h1,h2,h3{font-family:var(--disp);margin:0;letter-spacing:.04em;text-wrap:balance}
+.wrap{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+/* top strip */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{font-size:22px;color:var(--phos)}
+.brand small{color:var(--dim);letter-spacing:.12em;text-transform:uppercase;font-size:10px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--dim);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.counters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ctr{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px}
+.ctr b{display:block;font:600 18px var(--disp);color:var(--fg)}
+.ctr span{font-size:10px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+/* main grid */
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:14px;align-items:start}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-width:0}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ph h2{font-size:13px;color:var(--phos);letter-spacing:.14em}
+.ph .sub{font-size:11px;color:var(--dim)}
+.feed{max-height:70vh;overflow:auto}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;border-left:3px solid transparent}
+.row:hover{background:var(--panel2)}.row.sel{background:var(--panel2);border-left-color:var(--phos)}
+.row .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .nm i{font-style:normal;color:var(--dim);font-weight:400}
+.row .mc{text-align:right;color:var(--fg)}
+.row .meta{font-size:11px;color:var(--dim);grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.chip{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;border-radius:4px;padding:0 5px;line-height:16px}
+.c-ok{color:var(--ok)}.c-warn{color:var(--warn)}.c-bad{color:var(--bad)}.c-info{color:var(--info)}.c-dim{color:var(--faint)}
+.empty{padding:28px 16px;color:var(--dim);text-align:center}
+/* detail */
+.detail{padding:12px;display:flex;flex-direction:column;gap:12px}
+.dhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.dhead h3{font-size:20px}.dhead h3 i{font-style:normal;color:var(--dim);font-size:14px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kv div{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#08100b;min-width:0}
+.kv span{display:block;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.kv b{font-weight:600;overflow-wrap:anywhere}
+.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mod{border:1px solid var(--line);border-radius:8px;background:#08100b;min-width:0}
+.mod.wide{grid-column:1/-1}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.mh h4{margin:0;font:700 12px var(--disp);letter-spacing:.16em;color:var(--ice)}
+.mh small{color:var(--dim);font-size:10px}
+.mb{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.line{display:flex;justify-content:space-between;gap:10px}.line>span:first-child{color:var(--dim)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:11.5px}
+th,td{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--dim);font-weight:500;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+td.n,th.n{text-align:right}
+.flags{display:flex;gap:4px;flex-wrap:nowrap}
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.score{width:116px;height:116px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line2);text-align:center}
+.score b{font:700 34px var(--disp);display:block;line-height:1}.score span{font-size:10px;letter-spacing:.14em;color:var(--dim)}
+.checks{display:flex;flex-direction:column;gap:3px}
+.ck{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;font-size:12px}
+.ck .why{color:var(--dim)}
+.formula{border:1px dashed var(--line2);border-radius:6px;padding:8px 10px;background:#07100a;font-size:12px;overflow-x:auto}
+.formula code{color:var(--phos);white-space:nowrap}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.step{font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line2);border-radius:4px;padding:2px 6px;color:var(--faint)}
+.step.run{color:var(--warn);border-color:var(--warn)}.step.done{color:var(--ok);border-color:var(--phos2)}.step.err{color:var(--bad);border-color:var(--bad)}
+canvas{width:100%;height:260px;display:block;background:#050a07;border-radius:6px}
+.note{font-size:11px;color:var(--dim)}
+.warnbox{border:1px solid #5a4316;background:#1a1408;color:#f2d29a;border-radius:8px;padding:8px 10px;font-size:12px}
+/* settings + outcomes */
+details.panel>summary{list-style:none;cursor:pointer}details.panel>summary::-webkit-details-marker{display:none}
+.form{padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--dim)}
+.form .full{grid-column:1/-1}
+.sumrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 12px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.feed{max-height:46vh}.counters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.mods{grid-template-columns:minmax(0,1fr)}.sumrow{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict{grid-template-columns:minmax(0,1fr)}.score{margin:0 auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>NEXUS RADAR</h1><small>pump.fun launch risk scanner</small></div>
+    <div class="pills">
+      <span class="pill" id="p-ws"><span class="dot"></span><span>stream: offline</span></span>
+      <span class="pill" id="p-rpc"><span class="dot"></span><span>rpc: idle</span></span>
+      <span class="pill" id="p-sol"><span class="dot"></span><span>SOL: —</span></span>
+      <span class="pill" id="p-q"><span class="dot"></span><span>scan queue: 0</span></span>
+    </div>
+    <div class="toolbar">
+      <button id="b-pause" type="button">Pause feed</button>
+      <button id="b-auto" type="button" class="primary">Auto-scan: on</button>
+    </div>
+  </header>
+
+  <section class="counters" aria-label="Live counters, this session only">
+    <div class="ctr"><b id="c-launch">0</b><span>launches tracked</span></div>
+    <div class="ctr"><b id="c-trades">0</b><span>trades seen</span></div>
+    <div class="ctr"><b id="c-scanned">0</b><span>tokens scanned</span></div>
+    <div class="ctr"><b id="c-holders">0</b><span>holders analyzed</span></div>
+    <div class="ctr"><b id="c-clusters">0</b><span>wallet clusters</span></div>
+    <div class="ctr"><b id="c-pass">0</b><span>passed every check</span></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel" aria-label="RADAR feed">
+      <div class="ph"><h2>RADAR</h2><span class="sub" id="feed-sub">new pump.fun launches, live</span></div>
+      <div class="toolbar" style="padding:8px 12px;border-bottom:1px solid var(--line)">
+        <select id="f-view" aria-label="Filter feed">
+          <option value="all">All tracked</option>
+          <option value="hot">Meets RADAR thresholds</option>
+          <option value="scanned">Scanned</option>
+          <option value="pass">Passed every check</option>
+        </select>
+        <input id="f-mint" placeholder="Scan any mint address…" aria-label="Mint address to scan" style="flex:1">
+        <button id="b-scanmint" type="button">Scan</button>
+      </div>
+      <div class="feed" id="feed"><div class="empty">Connecting to the live launch stream…<br><span class="note">New pump.fun tokens appear here the moment they are created.</span></div></div>
+    </section>
+
+    <section class="panel" aria-label="Token detail" id="detail-panel">
+      <div class="ph"><h2>TOKEN</h2><span class="sub" id="det-sub">select a launch</span></div>
+      <div class="detail" id="detail">
+        <div class="empty">Pick a launch on the left, or paste a mint address to scan it.<br>
+        <span class="note">Each scan runs six modules on live chain data: RADAR, SHIELD, SCANNER, CARTOGRAPHER, GUARD, ORB.</span></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Outcome log">
+    <div class="ph"><h2>OUTCOME LOG</h2><span class="sub">every scanned token keeps being tracked, losers included</span></div>
+    <div class="sumrow" id="sum"></div>
+    <div class="toolbar" style="padding:0 12px 8px">
+      <select id="o-view" aria-label="Outcome filter"><option value="all">All scanned</option><option value="pass">Passed</option><option value="fail">Failed</option></select>
+      <button id="b-clear" type="button">Clear log</button>
+      <span class="note" id="o-note">Multiples are measured from market cap at scan time. Stored in this browser only.</span>
+    </div>
+    <div class="tbl"><table id="otbl"><thead><tr><th>Token</th><th>Verdict</th><th class="n">Score</th><th>Scanned</th><th class="n">Cap at scan</th><th class="n">Now</th><th class="n">Peak ×</th><th class="n">Now ×</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <details class="panel" id="settings">
+    <summary class="ph"><h2>SETTINGS &amp; METHOD</h2><span class="sub">RPC, thresholds, how the score works</span></summary>
+    <div class="form">
+      <label class="full">Solana RPC URL (a free Helius, QuickNode or Alchemy URL is far faster than the public one)
+        <input id="s-rpc" spellcheck="false" autocomplete="off"></label>
+      <label>RADAR: minimum unique buyers<input id="s-buyers" type="number" min="1"></label>
+      <label>RADAR: minimum market cap (SOL)<input id="s-mcap" type="number" min="0" step="1"></label>
+      <label>RADAR: maximum age (minutes)<input id="s-age" type="number" min="1"></label>
+      <label>Max tokens tracked at once<input id="s-max" type="number" min="5" max="150"></label>
+      <label>Alert threshold (score)<input id="s-pass" type="number" min="0" max="100"></label>
+      <label>Wallet counts as fresh if first seen within (hours)<input id="s-fresh" type="number" min="1"></label>
+      <div class="full toolbar"><button id="s-save" type="button" class="primary">Save settings</button><span class="note" id="s-msg">Settings and the RPC URL stay in this browser only.</span></div>
+      <div class="full note" id="method"></div>
+    </div>
+  </details>
+</div>
+
+<script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js" defer></script>
+<script>
+/*CORE-START*/
+// Pure logic: no DOM, no network. Tested separately.
+const CORE = (() => {
+  const SUPPLY = 1e9; // pump.fun tokens: 1,000,000,000 with 6 decimals
+
+  // Aggregated exit exposure: Q_risk = F * sum(share_i) over unique risky holders, share_i = balance_i / F.
+  function exitExposure(F, holders, riskySet) {
+    let share = 0, seen = new Set();
+    for (const h of holders) {
+      if (!riskySet.has(h.owner) || seen.has(h.owner)) continue;
+      seen.add(h.owner); share += F > 0 ? h.balance / F : 0;
+    }
+    return { share, Q: F * share, count: seen.size };
+  }
+  // Constant-product stress: P_after / P_before = (R / (R + Q))^2
+  function priceStress(R, Q) {
+    if (!(R > 0)) return null;
+    const ratio = Math.pow(R / (R + Math.max(0, Q)), 2);
+    return { ratio, drop: 1 - ratio };
+  }
+  // Union-find for wallet clusters
+  function clusters(nodes, edges) {
+    const p = new Map(); nodes.forEach(n => p.set(n, n));
+    const f = x => { while (p.get(x) !== x) { p.set(x, p.get(p.get(x))); x = p.get(x); } return x; };
+    for (const [a, b] of edges) { if (!p.has(a)) p.set(a, a); if (!p.has(b)) p.set(b, b); const ra = f(a), rb = f(b); if (ra !== rb) p.set(ra, rb); }
+    const g = new Map(); for (const n of p.keys()) { const r = f(n); if (!g.has(r)) g.set(r, []); g.get(r).push(n); }
+    return [...g.values()].filter(c => c.length > 1);
+  }
+  // Read the signer's token delta for a mint from a jsonParsed transaction
+  function parseCurveTx(tx, mint) {
+    if (!tx || !tx.transaction || !tx.meta) return null;
+    const keys = tx.transaction.message.accountKeys.map(k => typeof k === 'string' ? k : k.pubkey);
+    const signer = keys[0];
+    const amt = (arr) => { let s = 0; for (const b of arr || []) if (b.mint === mint && b.owner === signer) s += Number(b.uiTokenAmount.uiAmount || 0); return s; };
+    const delta = amt(tx.meta.postTokenBalances) - amt(tx.meta.preTokenBalances);
+    const logs = tx.meta.logMessages || [];
+    const isCreate = logs.some(l => /Instruction: Create(V2)?$/.test(l));
+    const solDelta = ((tx.meta.postBalances[0] || 0) - (tx.meta.preBalances[0] || 0)) / 1e9;
+    return { sig: tx.transaction.signatures[0], slot: tx.slot, time: tx.blockTime, signer, delta, isCreate, solDelta, failed: !!tx.meta.err };
+  }
+  // Find who first sent SOL to a wallet in a jsonParsed transaction
+  function findFunder(tx, wallet) {
+    if (!tx || !tx.transaction) return null;
+    const ixs = [...(tx.transaction.message.instructions || [])];
+    for (const inner of (tx.meta && tx.meta.innerInstructions) || []) ixs.push(...inner.instructions);
+    for (const ix of ixs) {
+      const p = ix.parsed;
+      if (p && (ix.program === 'system') && (p.type === 'transfer' || p.type === 'transferWithSeed' || p.type === 'createAccount')) {
+        const dest = p.info.destination || p.info.newAccount; const src = p.info.source;
+        if (dest === wallet && src && src !== wallet) return src;
+      }
+    }
+    return null;
+  }
+  // Transparent score. Every rule returns {id,label,value,limit,pass,penalty,hard}.
+  const RULES = {
+    exposureMax: 0.10, stressMax: 0.35, top10Max: 0.35, bundleMax: 0.05, creatorMax: 0.05,
+    hardStress: 0.70, hardDevLinked: 0.20
+  };
+  function score(m, passAt = 85) {
+    const r = [], add = (o) => r.push(o);
+    const pct = x => (x * 100).toFixed(1) + '%';
+    if (m.complete === false) {
+      return { verdict: 'INCOMPLETE', score: null, rules: [], passedAll: false, reasons: m.missing || [] };
+    }
+    add({ id: 'mint', label: 'Mint authority revoked', value: m.mintAuthority ? 'active' : 'revoked', limit: 'revoked', pass: !m.mintAuthority, hard: true, penalty: m.mintAuthority ? 100 : 0 });
+    add({ id: 'freeze', label: 'Freeze authority revoked', value: m.freezeAuthority ? 'active' : 'revoked', limit: 'revoked', pass: !m.freezeAuthority, hard: true, penalty: m.freezeAuthority ? 100 : 0 });
+    add({ id: 'exposure', label: 'Risky-holder exposure (Q_risk / F)', value: pct(m.exposure), limit: '< ' + pct(RULES.exposureMax), pass: m.exposure < RULES.exposureMax, penalty: Math.min(40, m.exposure * 100) });
+    const sp = Math.min(25, m.stressDrop * 100 * 0.4);
+    add({ id: 'stress', label: 'Price drop if risky holders sell together', value: pct(m.stressDrop), limit: '< ' + pct(RULES.stressMax), pass: m.stressDrop < RULES.stressMax, hard: m.stressDrop >= RULES.hardStress, penalty: m.stressDrop >= RULES.hardStress ? 100 : sp });
+    add({ id: 'devlinked', label: 'Creator + linked wallets hold', value: pct(m.devLinkedShare), limit: '< ' + pct(RULES.hardDevLinked), pass: m.devLinkedShare < RULES.hardDevLinked, hard: m.devLinkedShare >= RULES.hardDevLinked, penalty: m.devLinkedShare >= RULES.hardDevLinked ? 100 : 0 });
+    add({ id: 'top10', label: 'Top 10 holders (excl. curve/pool)', value: pct(m.top10Share), limit: '≤ ' + pct(RULES.top10Max), pass: m.top10Share <= RULES.top10Max, penalty: m.top10Share > RULES.top10Max ? Math.min(15, (m.top10Share - RULES.top10Max) * 50) : 0 });
+    if (m.bundleShare == null) add({ id: 'bundle', label: 'Launch-slot buys still held', value: 'unknown', limit: '< ' + pct(RULES.bundleMax), pass: false, soft: true, penalty: 0 });
+    else add({ id: 'bundle', label: 'Launch-slot buys still held', value: pct(m.bundleShare), limit: '< ' + pct(RULES.bundleMax), pass: m.bundleShare < RULES.bundleMax, penalty: Math.min(15, m.bundleShare * 75) });
+    add({ id: 'creator', label: 'Creator still holds', value: pct(m.creatorShare), limit: '≤ ' + pct(RULES.creatorMax), pass: m.creatorShare <= RULES.creatorMax, penalty: m.creatorShare > RULES.creatorMax ? Math.min(10, (m.creatorShare - RULES.creatorMax) * 100) : 0 });
+    const extraClusters = Math.max(0, m.clusterCount - (m.devCluster ? 1 : 0));
+    add({ id: 'clusters', label: 'Linked wallet clusters', value: String(m.clusterCount) + (m.devCluster ? ' (one includes creator)' : ''), limit: 'none linked to creator', pass: !m.devCluster, penalty: Math.min(12, extraClusters * 4) + (m.devCluster ? 6 : 0) });
+    const serial = m.creatorLaunches != null && m.creatorLaunches >= 3 && m.creatorGraduated === 0;
+    add({ id: 'history', label: 'Creator history', value: m.creatorLaunches == null ? 'unknown' : `${m.creatorLaunches} earlier launches, ${m.creatorGraduated} graduated`, limit: 'not ≥3 launches with 0 graduations', pass: m.creatorLaunches != null && !serial, penalty: serial ? 10 : 0, soft: m.creatorLaunches == null });
+    const sess = (m.sessionLaunches || 0) >= 3;
+    add({ id: 'session', label: 'Creator launches seen this session', value: String(m.sessionLaunches || 1), limit: '< 3', pass: !sess, penalty: sess ? 8 : 0 });
+    const hardFail = r.some(x => x.hard && !x.pass);
+    const total = Math.max(0, Math.round(100 - r.reduce((s, x) => s + (x.hard ? 0 : x.penalty), 0)));
+    const sc = hardFail ? 0 : total;
+    const passedAll = !hardFail && r.every(x => x.pass) && sc >= passAt; // an unknown check is never a pass
+    return { verdict: hardFail ? 'FAIL' : passedAll ? 'PASS' : sc >= 60 ? 'CAUTION' : 'HIGH RISK', score: sc, rules: r, passedAll };
+  }
+  function median(a) { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+  return { SUPPLY, exitExposure, priceStress, clusters, parseCurveTx, findFunder, score, median, RULES };
+})();
+if (typeof module !== 'undefined') module.exports = CORE;
+/*CORE-END*/
+</script>
+
+<script>
+(() => {
+'use strict';
+const PUMP = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
+const WSOL = 'So11111111111111111111111111111111111111112';
+const WS_URL = 'wss://pumpportal.fun/api/data';
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('nexusradar.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('nexusradar.' + k, JSON.stringify(v)); } catch {} }
+};
+const DEF = { rpc: 'https://api.mainnet-beta.solana.com', minBuyers: 25, minMcap: 60, maxAge: 30, maxTracked: 40, passAt: 85, freshHours: 72, auto: true };
+const S = Object.assign({}, DEF, store.get('settings', {}));
+
+// ---------- small DOM helper: strings always become text (token names are attacker-controlled) ----------
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'on') for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+}
+const short = (a) => a ? a.slice(0, 4) + '…' + a.slice(-4) : '—';
+const fmt = (n, d = 1) => n == null || !isFinite(n) ? '—' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(d) + 'M' : Math.abs(n) >= 1e3 ? (n / 1e3).toFixed(d) + 'K' : n.toFixed(d);
+const pct = (x, d = 1) => x == null || !isFinite(x) ? '—' : (x * 100).toFixed(d) + '%';
+const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? Math.floor(s) + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : (s / 3600).toFixed(1) + 'h'; };
+const usd = (sol) => state.solUsd && sol != null ? '$' + fmt(sol * state.solUsd, 1) : null;
+const capText = (sol) => sol == null ? '—' : (usd(sol) || fmt(sol, 1) + ' SOL');
+const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+const solscan = (a, kind = 'account') => link(`https://solscan.io/${kind}/${a}`, short(a));
+
+// ---------- state ----------
+const state = {
+  tokens: new Map(), order: [], creators: new Map(), selected: null, paused: false,
+  counters: { launch: 0, trades: 0, scanned: 0, holders: 0, clusters: 0, pass: 0 },
+  solUsd: null, wsOk: false, rpcBusy: 0, rpcErr: 0, queue: [], scanning: null,
+  outcomes: store.get('outcomes', [])
+};
+
+// ---------- RPC with a polite queue (public endpoints rate-limit hard) ----------
+const rpcQ = []; let rpcActive = 0, rpcId = 1, lastRpc = 0;
+function rpc(method, params) {
+  return new Promise((res, rej) => { rpcQ.push({ method, params, res, rej, tries: 0 }); pumpRpc(); });
+}
+function pumpRpc() {
+  while (rpcActive < 3 && rpcQ.length) {
+    const job = rpcQ.shift(); rpcActive++; state.rpcBusy = rpcActive + rpcQ.length; paintPills();
+    const wait = Math.max(0, lastRpc + 110 - Date.now()); lastRpc = Date.now() + wait;
+    setTimeout(() => runRpc(job), wait);
+  }
+}
+async function runRpc(job) {
+  try {
+    const r = await fetch(S.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: rpcId++, method: job.method, params: job.params }) });
+    if (r.status === 429 || r.status >= 500) throw Object.assign(new Error('HTTP ' + r.status), { retry: true });
+    const j = await r.json();
+    if (j.error) throw Object.assign(new Error(j.error.message || 'RPC error'), { retry: /rate|limit|busy/i.test(j.error.message || '') });
+    state.rpcErr = Math.max(0, state.rpcErr - 1); job.res(j.result);
+  } catch (e) {
+    if ((e.retry || e instanceof TypeError) && job.tries < 4) { job.tries++; state.rpcErr++; setTimeout(() => { rpcQ.unshift(job); pumpRpc(); }, 700 * 2 ** job.tries); }
+    else { state.rpcErr++; job.rej(e); }
+  } finally { rpcActive--; state.rpcBusy = rpcActive + rpcQ.length; paintPills(); pumpRpc(); }
+}
+const getTx = (sig) => rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]);
+const getSigs = (a, opt = {}) => rpc('getSignaturesForAddress', [a, Object.assign({ limit: 1000, commitment: 'confirmed' }, opt)]);
+
+// ---------- SOL price (for USD display only; scores use SOL and token units) ----------
+async function solPrice() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd'); const j = await r.json();
+    if (j.solana && j.solana.usd) { state.solUsd = j.solana.usd; paintPills(); return; }
+  } catch {}
+  try {
+    const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/So11111111111111111111111111111111111111112'); const j = await r.json();
+    const p = (j.pairs || []).find(x => x.quoteToken && /USDC|USDT/.test(x.quoteToken.symbol) && x.baseToken.symbol === 'SOL');
+    if (p) { state.solUsd = Number(p.priceUsd); paintPills(); }
+  } catch {}
+}
+
+// ---------- RADAR: live stream ----------
+let ws, wsBackoff = 1000;
+function connect() {
+  try { ws = new WebSocket(WS_URL); } catch (e) { scheduleReconnect(); return; }
+  ws.onopen = () => {
+    state.wsOk = true; wsBackoff = 1000; paintPills();
+    ws.send(JSON.stringify({ method: 'subscribeNewToken' }));
+    ws.send(JSON.stringify({ method: 'subscribeMigration' }));
+    const keys = [...state.tokens.values()].filter(t => t.subscribed).map(t => t.mint);
+    if (keys.length) { ws.send(JSON.stringify({ method: 'subscribeTokenTrade', keys })); for (const k of keys) state.tokens.get(k).gap = true; }
+  };
+  ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch { return; } onMsg(m); };
+  ws.onclose = () => { state.wsOk = false; paintPills(); for (const t of state.tokens.values()) if (t.subscribed) t.gap = true; scheduleReconnect(); };
+  ws.onerror = () => { try { ws.close(); } catch {} };
+}
+function scheduleReconnect() { setTimeout(connect, wsBackoff); wsBackoff = Math.min(30000, wsBackoff * 2); }
+function wsSend(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+function onMsg(m) {
+  if (!m || !m.mint || !m.txType) return;
+  if (m.txType === 'create') return onCreate(m);
+  if (m.txType === 'buy' || m.txType === 'sell') return onTrade(m);
+  if (/migrat/i.test(m.txType)) { const t = state.tokens.get(m.mint); if (t) { t.graduated = true; repaint(t); } }
+}
+function newToken(base) {
+  return Object.assign({ mint: '', name: '', symbol: '', creator: null, curve: null, createdAt: Date.now(), createSig: null, initialBuy: 0,
+    vT: null, vS: null, mcapSol: null, peakSol: null, buyers: new Set(), trades: [], net: new Map(), subscribed: false,
+    fromLaunch: false, gap: false, graduated: false, status: 'watch', scan: null, steps: {} }, base);
+}
+function onCreate(m) {
+  if (m.pool && m.pool !== 'pump') return; // only pump.fun bonding-curve launches
+  state.counters.launch++;
+  const t = newToken({ mint: m.mint, name: String(m.name || '').slice(0, 40), symbol: String(m.symbol || '').slice(0, 16), creator: m.traderPublicKey,
+    curve: m.bondingCurveKey, createSig: m.signature, initialBuy: Number(m.initialBuy || 0), vT: Number(m.vTokensInBondingCurve), vS: Number(m.vSolInBondingCurve),
+    mcapSol: Number(m.marketCapSol), fromLaunch: true });
+  t.peakSol = t.mcapSol;
+  if (t.creator && t.initialBuy > 0) { t.net.set(t.creator, t.initialBuy); t.buyers.add(t.creator); }
+  const c = state.creators.get(t.creator) || { mints: [] }; c.mints.push(t.mint); state.creators.set(t.creator, c);
+  state.tokens.set(t.mint, t); state.order.unshift(t.mint);
+  t.subscribed = true; wsSend({ method: 'subscribeTokenTrade', keys: [t.mint] });
+  enforceCap(); scheduleFeed();
+}
+function onTrade(m) {
+  const t = state.tokens.get(m.mint); if (!t) return;
+  state.counters.trades++;
+  const tok = Number(m.tokenAmount || 0), trader = m.traderPublicKey;
+  t.vT = Number(m.vTokensInBondingCurve) || t.vT; t.vS = Number(m.vSolInBondingCurve) || t.vS;
+  t.mcapSol = Number(m.marketCapSol) || t.mcapSol; t.peakSol = Math.max(t.peakSol || 0, t.mcapSol || 0);
+  if (m.txType === 'buy') t.buyers.add(trader);
+  t.net.set(trader, (t.net.get(trader) || 0) + (m.txType === 'buy' ? tok : -tok));
+  if (t.trades.length < 600) t.trades.push({ t: Date.now(), trader, type: m.txType, tok, sol: Number(m.solAmount || 0), sig: m.signature });
+  if (t.vT != null && t.vT <= 280.0e6) t.graduated = true; // real token reserves exhausted: curve complete
+  trackOutcome(t);
+  if (S.auto && t.status === 'watch' && qualifies(t)) enqueue(t, 'auto');
+  scheduleFeed(); if (state.selected === t.mint) scheduleDetail();
+}
+function qualifies(t) {
+  return (Date.now() - t.createdAt) / 60000 <= S.maxAge && t.buyers.size >= S.minBuyers && (t.mcapSol || 0) >= S.minMcap;
+}
+function enforceCap() {
+  const live = [...state.tokens.values()].filter(t => t.subscribed);
+  const now = Date.now();
+  for (const t of live) {
+    const keep = t.scan ? (now - t.scan.at < 6 * 3600e3) : (now - t.createdAt) / 60000 <= S.maxAge || t.status === 'queued' || t.status === 'scanning';
+    if (!keep) drop(t);
+  }
+  let watch = [...state.tokens.values()].filter(t => t.subscribed && !t.scan && t.status === 'watch');
+  const over = [...state.tokens.values()].filter(t => t.subscribed).length - S.maxTracked;
+  if (over > 0) { watch.sort((a, b) => a.buyers.size - b.buyers.size || a.createdAt - b.createdAt); watch.slice(0, over).forEach(drop); }
+  // forget dropped tokens after an hour to keep memory flat
+  for (const [k, t] of state.tokens) if (!t.subscribed && !t.scan && now - t.createdAt > 3600e3) { state.tokens.delete(k); }
+  state.order = state.order.filter(k => state.tokens.has(k));
+}
+function drop(t) { if (!t.subscribed) return; t.subscribed = false; if (t.status === 'watch') t.status = 'dropped'; wsSend({ method: 'unsubscribeTokenTrade', keys: [t.mint] }); }
+
+// ---------- scan queue ----------
+function enqueue(t, why) {
+  if (t.status === 'queued' || t.status === 'scanning') return;
+  t.status = 'queued'; state.queue.push(t.mint); paintPills(); scheduleFeed(); runQueue();
+}
+async function runQueue() {
+  if (state.scanning || !state.queue.length) return;
+  const t = state.tokens.get(state.queue.shift()); if (!t) return runQueue();
+  state.scanning = t.mint; t.status = 'scanning'; paintPills(); scheduleFeed(); scheduleDetail();
+  try { await scanToken(t); } catch (e) { t.scanError = String(e.message || e); }
+  t.status = t.scan ? 'scanned' : 'error'; state.scanning = null; paintPills(); scheduleFeed(); scheduleDetail(); runQueue();
+}
+function step(t, k, st) { t.steps[k] = st; if (state.selected === t.mint) scheduleDetail(); }
+
+// ---------- the six modules ----------
+async function scanToken(t) {
+  const missing = [];
+  t.steps = {}; const r = { at: Date.now(), mcapAtScan: t.mcapSol };
+
+  // GUARD (part 1): mint and freeze authority
+  step(t, 'guard', 'run');
+  const mi = await rpc('getAccountInfo', [t.mint, { encoding: 'jsonParsed' }]).catch(() => null);
+  const info = mi && mi.value && mi.value.data && mi.value.data.parsed && mi.value.data.parsed.info;
+  if (!info) { missing.push('mint account'); step(t, 'guard', 'err'); }
+  r.mintAuthority = info ? info.mintAuthority : null; r.freezeAuthority = info ? info.freezeAuthority : null;
+  r.supply = info ? Number(info.supply) / 10 ** info.decimals : CORE.SUPPLY;
+  r.tokenProgram = mi && mi.value ? mi.value.owner : null;
+
+  // RADAR at scan time: read the bonding curve account itself (reserves, completion, creator)
+  if (!t.curve) t.curve = curvePda(t.mint);
+  if (t.curve) {
+    const cv = await readCurve(t.curve).catch(() => null);
+    if (cv) { r.curveState = cv; t.vT = cv.vT; t.vS = cv.vS; if (cv.complete) t.graduated = true; if (!t.creator && cv.creator) t.creator = cv.creator;
+      if (!t.mcapSol && cv.vT) { t.mcapSol = cv.supply * cv.vS / cv.vT; t.peakSol = t.peakSol || t.mcapSol; r.mcapAtScan = t.mcapSol; } }
+  }
+
+  // SCANNER (part 1): rebuild the first buyers from the chain, oldest curve transactions first
+  step(t, 'scanner', 'run');
+  let first = [], createSlot = null;
+  try {
+    const curve = t.curve || await findCurve(t);
+    if (!curve) throw new Error('bonding curve unknown');
+    t.curve = curve;
+    let sigs = await getSigs(curve), pages = 0;
+    while (sigs.length && sigs.length % 1000 === 0 && pages < 3) { const more = await getSigs(curve, { before: sigs[sigs.length - 1].signature }); if (!more.length) break; sigs = sigs.concat(more); pages++; }
+    r.curveTxCount = sigs.length; r.curveHistoryComplete = sigs.length % 1000 !== 0;
+    const oldest = sigs.filter(s => !s.err).slice(-32).reverse();
+    const txs = await Promise.all(oldest.map(s => getTx(s.signature).catch(() => null)));
+    for (const tx of txs) { const p = CORE.parseCurveTx(tx, t.mint); if (p && !p.failed) first.push(p); }
+    const cr = first.find(p => p.isCreate); createSlot = cr ? cr.slot : null; // no create found = history too long to reach launch
+    if (!t.creator && cr) t.creator = cr.signer;
+    if (!first.length) missing.push('first buyers');
+  } catch (e) { missing.push('first buyers (' + e.message + ')'); }
+  const buys = first.filter(p => p.delta > 0);
+  const seen = new Set(); r.firstBuyers = [];
+  for (const b of buys) { if (seen.has(b.signer)) continue; seen.add(b.signer); r.firstBuyers.push(b); if (r.firstBuyers.length >= 20) break; }
+  r.createSlot = createSlot;
+  // net bought per wallet: chain-rebuilt early txs plus the live stream
+  const chainNet = new Map(); for (const p of first) chainNet.set(p.signer, (chainNet.get(p.signer) || 0) + p.delta);
+  const firstSigs = new Set(first.map(p => p.sig));
+  const net = new Map(chainNet);
+  for (const tr of t.trades) if (!firstSigs.has(tr.sig)) net.set(tr.trader, (net.get(tr.trader) || 0) + (tr.type === 'buy' ? tr.tok : -tr.tok));
+  step(t, 'scanner', missing.length ? 'err' : 'run');
+
+  // SCANNER (part 2): top 20 holders, owners resolved, curve and pool excluded
+  let holders = [], curveBal = 0, poolBal = 0;
+  try {
+    const la = await rpc('getTokenLargestAccounts', [t.mint, { commitment: 'confirmed' }]);
+    const accts = (la && la.value) || [];
+    const ma = await rpc('getMultipleAccounts', [accts.map(a => a.address), { encoding: 'jsonParsed' }]);
+    const byOwner = new Map();
+    accts.forEach((a, i) => {
+      const v = ma && ma.value && ma.value[i]; const owner = v && v.data && v.data.parsed && v.data.parsed.info.owner;
+      const bal = Number(a.uiAmount || 0); if (!owner || bal <= 0) return;
+      byOwner.set(owner, (byOwner.get(owner) || 0) + bal);
+    });
+    if (t.curve && byOwner.has(t.curve)) { curveBal = byOwner.get(t.curve); byOwner.delete(t.curve); }
+    if (t.graduated || !curveBal) { // after graduation the biggest account is usually the pool vault
+      const dex = await dexInfo(t.mint);
+      r.pool = dex;
+      if (dex && dex.poolTokens) { for (const [o, b] of byOwner) if (Math.abs(b - dex.poolTokens) / dex.poolTokens < 0.03) { poolBal = b; byOwner.delete(o); r.poolOwner = o; break; } }
+    }
+    holders = [...byOwner.entries()].map(([owner, balance]) => ({ owner, balance })).sort((a, b) => b.balance - a.balance);
+    if (!holders.length) missing.push('holders');
+  } catch (e) { missing.push('holders (' + e.message + ')'); }
+  const F = Math.max(0, r.supply - curveBal - poolBal); r.float = F; r.curveBal = curveBal; r.poolBal = poolBal;
+  // "no buy" and "transfer in" are only fair when every trade since launch was seen
+  r.fullCoverage = t.fromLaunch && !t.gap && !t.graduated;
+  for (const hd of holders) {
+    hd.share = F ? hd.balance / F : 0;
+    hd.bought = net.has(hd.owner) ? net.get(hd.owner) : 0;
+    hd.isCreator = hd.owner === t.creator;
+    hd.noBuy = r.fullCoverage && hd.bought <= 0;
+    hd.transferIn = r.fullCoverage && hd.bought > 0 && hd.balance > hd.bought * 1.05 + 1000;
+    hd.launchSlot = createSlot != null && first.some(p => p.signer === hd.owner && p.slot === createSlot && p.delta > 0 && !p.isCreate);
+  }
+  state.counters.holders += holders.length;
+  step(t, 'scanner', missing.some(x => /holders|first/.test(x)) ? 'err' : 'done');
+
+  // CARTOGRAPHER: who funded each holder, and are those funders shared
+  step(t, 'carto', 'run');
+  const freshMs = S.freshHours * 3600e3; let fundingKnown = 0;
+  for (const hd of holders) {
+    try {
+      const sg = await getSigs(hd.owner, { limit: 100 });
+      hd.txCount = sg.length >= 100 ? '100+' : String(sg.length);
+      const oldest = sg[sg.length - 1];
+      hd.firstSeen = oldest && oldest.blockTime ? oldest.blockTime * 1000 : null;
+      hd.fresh = sg.length < 100 && hd.firstSeen != null && Date.now() - hd.firstSeen < freshMs;
+      if (sg.length < 100 && oldest) { const tx = await getTx(oldest.signature).catch(() => null); hd.funder = CORE.findFunder(tx, hd.owner); }
+      else hd.funder = null;
+      fundingKnown++;
+    } catch { hd.fundErr = true; }
+  }
+  // funders that touch many wallets (exchanges, bots) are not evidence of shared ownership
+  const funderCount = new Map(); for (const hd of holders) if (hd.funder) funderCount.set(hd.funder, (funderCount.get(hd.funder) || 0) + 1);
+  const busy = new Set();
+  for (const [f, n] of funderCount) if (n >= 2) { try { const s = await getSigs(f, { limit: 1000 }); if (s.length >= 1000) busy.add(f); } catch {} }
+  const ownerSet = new Set(holders.map(x => x.owner)); const edges = [];
+  for (const hd of holders) {
+    if (!hd.funder || busy.has(hd.funder)) continue;
+    if ((funderCount.get(hd.funder) || 0) >= 2 || hd.funder === t.creator || ownerSet.has(hd.funder)) edges.push([hd.owner, hd.funder]);
+  }
+  const nodes = holders.map(x => x.owner).concat(t.creator ? [t.creator] : []);
+  const cls = CORE.clusters(nodes, edges).map(c => c.filter(x => ownerSet.has(x) || x === t.creator)).filter(c => c.length > 1);
+  const clusterOf = new Map(); cls.forEach((c, i) => c.forEach(w => clusterOf.set(w, i)));
+  for (const hd of holders) hd.cluster = clusterOf.has(hd.owner) ? clusterOf.get(hd.owner) : null;
+  const devClusterIdx = t.creator && clusterOf.has(t.creator) ? clusterOf.get(t.creator) : null;
+  r.clusters = cls; r.edges = edges; r.busyFunders = [...busy]; r.devCluster = devClusterIdx != null;
+  state.counters.clusters += cls.length;
+  if (holders.length && fundingKnown < holders.length * 0.6) missing.push('wallet funding for most holders');
+  step(t, 'carto', fundingKnown >= holders.length * 0.6 ? 'done' : 'err');
+
+  // SHIELD: the creator's track record
+  step(t, 'shield', 'run');
+  r.sessionLaunches = (state.creators.get(t.creator) || { mints: [t.mint] }).mints.length;
+  try { Object.assign(r, await creatorHistory(t)); } catch (e) { r.creatorLaunches = null; r.historyNote = 'unavailable: ' + e.message; }
+  step(t, 'shield', r.creatorLaunches == null ? 'err' : 'done');
+
+  // GUARD (part 2): what the creator took at launch and still holds
+  const ch = holders.find(x => x.owner === t.creator);
+  let creatorBal = ch ? ch.balance : null;
+  if (creatorBal == null && t.creator) {
+    try { const ta = await rpc('getTokenAccountsByOwner', [t.creator, { mint: t.mint }, { encoding: 'jsonParsed' }]); creatorBal = (ta.value || []).reduce((s, a) => s + Number(a.account.data.parsed.info.tokenAmount.uiAmount || 0), 0); } catch { creatorBal = null; }
+  }
+  const crCreate = first.find(p => p.isCreate);
+  r.creatorInitial = crCreate ? Math.max(0, crCreate.delta) : t.initialBuy;
+  r.creatorBal = creatorBal;
+  const slotBuyers = first.filter(p => createSlot != null && p.slot === createSlot && p.delta > 0 && !p.isCreate && p.signer !== t.creator);
+  r.launchSlotBuyers = [...new Set(slotBuyers.map(p => p.signer))];
+  const slotHeld = holders.filter(x => r.launchSlotBuyers.includes(x.owner)).reduce((s, x) => s + x.balance, 0);
+  r.bundleShare = createSlot == null ? null : F ? slotHeld / F : 0;
+  step(t, 'guard', info ? 'done' : 'err');
+
+  // ORB: evidence -> exposure -> stress -> verdict
+  step(t, 'orb', 'run');
+  const risky = new Set();
+  for (const hd of holders) {
+    hd.flags = [];
+    if (hd.isCreator) hd.flags.push('creator');
+    if (hd.cluster != null) hd.flags.push('linked');
+    if (hd.fresh) hd.flags.push('fresh');
+    if (hd.noBuy) hd.flags.push('no buy seen');
+    if (hd.transferIn) hd.flags.push('transfer in');
+    if (hd.launchSlot) hd.flags.push('launch slot');
+    if (hd.flags.length) risky.add(hd.owner);
+  }
+  const ex = CORE.exitExposure(F, holders, risky);
+  const R = t.graduated || !curveBal ? (r.pool && r.pool.poolTokens) || null : (t.vT || null);
+  const st = CORE.priceStress(R, ex.Q);
+  if (!st) missing.push('liquidity reserves');
+  const devLinked = holders.filter(x => x.isCreator || (devClusterIdx != null && x.cluster === devClusterIdx)).reduce((s, x) => s + x.balance, 0);
+  const top10 = holders.slice(0, 10).reduce((s, x) => s + x.balance, 0);
+  r.holders = holders; r.R = R; r.Q = ex.Q; r.exposure = ex.share; r.riskyCount = ex.count; r.stress = st;
+  const m = {
+    complete: missing.length === 0, missing,
+    mintAuthority: r.mintAuthority, freezeAuthority: r.freezeAuthority,
+    exposure: ex.share, stressDrop: st ? st.drop : 0, devLinkedShare: F ? devLinked / F : 0,
+    top10Share: F ? top10 / F : 0, bundleShare: r.bundleShare, creatorShare: F && creatorBal ? creatorBal / F : 0,
+    clusterCount: cls.length, devCluster: r.devCluster, creatorLaunches: r.creatorLaunches, creatorGraduated: r.creatorGraduated,
+    sessionLaunches: r.sessionLaunches
+  };
+  r.metrics = m; r.result = CORE.score(m, S.passAt);
+  t.scan = r; state.counters.scanned++;
+  if (r.result.passedAll) state.counters.pass++;
+  step(t, 'orb', 'done');
+  recordOutcome(t);
+}
+
+function curvePda(mint) {
+  const W = window.solanaWeb3; if (!W) return null;
+  try { return W.PublicKey.findProgramAddressSync([new TextEncoder().encode('bonding-curve'), new W.PublicKey(mint).toBytes()], new W.PublicKey(PUMP))[0].toBase58(); } catch { return null; }
+}
+// BondingCurve: 8-byte discriminator, then u64 virtual_token, virtual_sol, real_token, real_sol, total_supply, bool complete, [creator pubkey]
+async function readCurve(curve) {
+  const a = await rpc('getAccountInfo', [curve, { encoding: 'base64' }]);
+  if (!a || !a.value) return null;
+  const b = Uint8Array.from(atob(a.value.data[0]), c => c.charCodeAt(0)); if (b.length < 49) return null;
+  const dv = new DataView(b.buffer), u = (o) => Number(dv.getBigUint64(o, true));
+  const out = { vT: u(8) / 1e6, vS: u(16) / 1e9, rT: u(24) / 1e6, rS: u(32) / 1e9, supply: u(40) / 1e6, complete: b[48] === 1, creator: null };
+  if (b.length >= 81 && window.solanaWeb3) { try { out.creator = new window.solanaWeb3.PublicKey(b.slice(49, 81)).toBase58(); } catch {} }
+  return out;
+}
+async function findCurve(t) {
+  const pda = curvePda(t.mint); if (pda) return pda;
+  // fall back for mints pasted by hand: the curve PDA is the account the pump program writes on the oldest mint tx
+  const sigs = await getSigs(t.mint, { limit: 1000 });
+  const old = sigs[sigs.length - 1]; if (!old) return null;
+  const tx = await getTx(old.signature); if (!tx) return null;
+  const ix = (tx.transaction.message.instructions || []).find(i => i.programId === PUMP);
+  t.createdAt = old.blockTime ? old.blockTime * 1000 : t.createdAt;
+  if (!t.creator) t.creator = tx.transaction.message.accountKeys[0].pubkey || tx.transaction.message.accountKeys[0];
+  return ix && ix.accounts ? ix.accounts[2] : null; // create(): mint, mint_authority, bonding_curve, ...
+}
+
+async function creatorHistory(t) {
+  if (!t.creator) throw new Error('creator unknown');
+  const sigs = await getSigs(t.creator, { limit: 1000 });
+  const out = { creatorTxCount: sigs.length >= 1000 ? '1000+' : String(sigs.length) };
+  const oldest = sigs[sigs.length - 1]; out.creatorFirstSeen = oldest && oldest.blockTime ? oldest.blockTime * 1000 : null;
+  // look for earlier pump.fun creates in a sample of the creator's transactions
+  const sample = sigs.filter(s => !s.err && s.signature !== t.createSig).slice(0, 40);
+  const txs = await Promise.all(sample.map(s => getTx(s.signature).catch(() => null)));
+  const mints = new Set();
+  for (const tx of txs) {
+    if (!tx || !tx.meta) continue;
+    const logs = tx.meta.logMessages || [];
+    if (!logs.some(l => /Instruction: Create(V2)?$/.test(l)) || !logs.some(l => l.includes(PUMP))) continue;
+    for (const b of tx.meta.postTokenBalances || []) if (b.mint && b.mint !== t.mint && b.mint !== WSOL) mints.add(b.mint);
+  }
+  const list = [...mints].slice(0, 30);
+  let graduated = 0;
+  if (list.length) {
+    try {
+      const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + list.join(',')); const j = await r.json();
+      const grad = new Set((j.pairs || []).filter(p => p.dexId && p.dexId !== 'pumpfun').map(p => p.baseToken.address));
+      graduated = list.filter(x => grad.has(x)).length;
+      out.gradSource = 'DexScreener pools';
+    } catch { out.gradSource = 'graduation check unavailable'; graduated = null; }
+  }
+  out.creatorLaunches = list.length; out.creatorGraduated = graduated; out.creatorMints = list;
+  out.historyNote = `from the creator's latest ${sample.length} transactions${sigs.length >= 1000 ? ' (wallet has 1000+)' : ''}`;
+  if (graduated == null) out.creatorLaunches = null;
+  return out;
+}
+
+async function dexInfo(mint) {
+  try {
+    const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + mint); const j = await r.json();
+    const p = (j.pairs || []).filter(x => x.chainId === 'solana' && x.baseToken.address === mint).sort((a, b) => (b.liquidity && b.liquidity.usd || 0) - (a.liquidity && a.liquidity.usd || 0))[0];
+    if (!p) return null;
+    return { dexId: p.dexId, pair: p.pairAddress, poolTokens: p.liquidity ? Number(p.liquidity.base) : null, fdvUsd: Number(p.fdv || p.marketCap || 0), url: p.url };
+  } catch { return null; }
+}
+
+// ---------- outcome log ----------
+function recordOutcome(t) {
+  const r = t.scan; if (!r || r.mcapAtScan == null) return;
+  const o = { mint: t.mint, name: t.name, symbol: t.symbol, at: r.at, verdict: r.result.verdict, score: r.result.score, pass: r.result.passedAll, cap0: r.mcapAtScan, now: t.mcapSol, peak: t.mcapSol, upd: Date.now() };
+  state.outcomes = [o].concat(state.outcomes.filter(x => x.mint !== t.mint)).slice(0, 200);
+  store.set('outcomes', state.outcomes); scheduleOutcomes();
+}
+function trackOutcome(t) {
+  const o = state.outcomes.find(x => x.mint === t.mint); if (!o || t.mcapSol == null) return;
+  o.now = t.mcapSol; o.peak = Math.max(o.peak || 0, t.mcapSol); o.upd = Date.now(); scheduleOutcomes(true);
+}
+async function refreshGraduatedOutcomes() {
+  if (!state.solUsd) return;
+  const stale = state.outcomes.filter(o => Date.now() - o.upd > 120e3 && Date.now() - o.at < 48 * 3600e3).slice(0, 30);
+  if (!stale.length) return;
+  try {
+    const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + stale.map(o => o.mint).join(',')); const j = await r.json();
+    for (const o of stale) {
+      const p = (j.pairs || []).filter(x => x.baseToken.address === o.mint).sort((a, b) => (b.liquidity && b.liquidity.usd || 0) - (a.liquidity && a.liquidity.usd || 0))[0];
+      if (!p) continue; const capSol = Number(p.marketCap || p.fdv || 0) / state.solUsd;
+      if (capSol > 0) { o.now = capSol; o.peak = Math.max(o.peak || 0, capSol); o.upd = Date.now(); }
+    }
+    store.set('outcomes', state.outcomes); scheduleOutcomes();
+  } catch {}
+}
+
+// ---------- painting ----------
+let feedT = 0, detT = 0, outT = 0;
+function scheduleFeed() { if (!state.paused && !feedT) feedT = setTimeout(() => { feedT = 0; paintFeed(); paintCounters(); }, 400); }
+function scheduleDetail() { if (!detT) detT = setTimeout(() => { detT = 0; paintDetail(); }, 300); }
+function scheduleOutcomes(slow) { if (!outT) outT = setTimeout(() => { outT = 0; paintOutcomes(); }, slow ? 3000 : 200); }
+function repaint(t) { scheduleFeed(); if (state.selected === t.mint) scheduleDetail(); }
+
+function pill(id, cls, text) { const p = $(id); p.firstElementChild.className = 'dot ' + cls; p.lastElementChild.textContent = text; }
+function paintPills() {
+  pill('p-ws', state.wsOk ? 'on' : 'bad', state.wsOk ? 'stream: live' : 'stream: reconnecting');
+  pill('p-rpc', state.rpcErr > 6 ? 'bad' : state.rpcErr > 2 ? 'warn' : state.rpcBusy ? 'on' : '', state.rpcErr > 6 ? 'rpc: rate-limited' : 'rpc: ' + (state.rpcBusy ? state.rpcBusy + ' pending' : 'idle'));
+  pill('p-sol', state.solUsd ? 'on' : '', state.solUsd ? 'SOL $' + state.solUsd.toFixed(2) : 'SOL: —');
+  pill('p-q', state.scanning ? 'warn' : '', 'scan queue: ' + (state.queue.length + (state.scanning ? 1 : 0)));
+}
+function paintCounters() { for (const k of Object.keys(state.counters)) $('c-' + k).textContent = state.counters[k].toLocaleString(); }
+function statusChip(t) {
+  if (t.scan) { const v = t.scan.result.verdict; return h('span', { class: 'chip ' + (v === 'PASS' ? 'c-ok' : v === 'CAUTION' || v === 'INCOMPLETE' ? 'c-warn' : 'c-bad') }, v + (t.scan.result.score != null ? ' ' + t.scan.result.score : '')); }
+  if (t.status === 'scanning') return h('span', { class: 'chip c-warn' }, 'scanning');
+  if (t.status === 'queued') return h('span', { class: 'chip c-info' }, 'queued');
+  if (t.status === 'error') return h('span', { class: 'chip c-bad' }, 'scan error');
+  if (t.status === 'dropped') return h('span', { class: 'chip c-dim' }, 'not tracked');
+  if (qualifies(t)) return h('span', { class: 'chip c-info' }, 'radar hit');
+  return null;
+}
+function paintFeed() {
+  const view = $('f-view').value, feed = $('feed');
+  const list = state.order.map(k => state.tokens.get(k)).filter(Boolean).filter(t =>
+    view === 'all' ? true : view === 'hot' ? qualifies(t) || t.scan : view === 'scanned' ? !!t.scan : t.scan && t.scan.result.passedAll).slice(0, 150);
+  $('feed-sub').textContent = `${[...state.tokens.values()].filter(t => t.subscribed).length} live · ${list.length} shown`;
+  if (!list.length) { feed.replaceChildren(h('div', { class: 'empty' }, state.wsOk ? 'Waiting for launches that match this filter…' : 'Connecting to the live launch stream…')); return; }
+  const top = feed.scrollTop;
+  feed.replaceChildren(...list.map(t => h('div', { class: 'row' + (state.selected === t.mint ? ' sel' : ''), tabindex: '0', role: 'button', on: { click: () => select(t.mint), keydown: e => { if (e.key === 'Enter') select(t.mint); } } },
+    h('div', { class: 'nm' }, t.symbol ? '$' + t.symbol + ' ' : '', h('i', null, t.name || short(t.mint))),
+    h('div', { class: 'mc' }, capText(t.mcapSol)),
+    h('div', { class: 'meta' }, h('span', null, ago(t.createdAt)), h('span', null, t.buyers.size + ' buyers'), h('span', null, t.trades.length + ' trades'), t.graduated ? h('span', { class: 'chip c-info' }, 'graduated') : null, statusChip(t)))));
+  feed.scrollTop = top;
+}
+function select(mint) { state.selected = mint; paintFeed(); paintDetail(); if (innerWidth < 980) $('detail-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+
+function mod(title, sub, body, wide) { return h('section', { class: 'mod' + (wide ? ' wide' : '') }, h('div', { class: 'mh' }, h('h4', null, title), h('small', null, sub || '')), h('div', { class: 'mb' }, body)); }
+function line(k, v, cls) { return h('div', { class: 'line' }, h('span', null, k), h('span', { class: cls || '' }, v)); }
+function flagChips(fl) { return h('span', { class: 'flags' }, (fl || []).map(f => h('span', { class: 'chip ' + (f === 'creator' || f === 'linked' ? 'c-bad' : 'c-warn') }, f))); }
+
+function paintDetail() {
+  const box = $('detail'); const t = state.tokens.get(state.selected);
+  if (!t) return;
+  $('det-sub').textContent = t.scan ? 'scanned ' + ago(t.scan.at) + ' ago' : t.status;
+  const age = (Date.now() - t.createdAt) / 60000;
+  const head = h('div', { class: 'dhead' },
+    h('h3', null, t.symbol ? '$' + t.symbol + ' ' : '', h('i', null, t.name || '')),
+    h('div', { class: 'toolbar' },
+      h('button', { type: 'button', class: 'primary', disabled: t.status === 'scanning' || t.status === 'queued', on: { click: () => { t.status = t.status === 'scanned' || t.status === 'error' ? 'watch' : t.status; enqueue(t, 'manual'); } } }, t.scan ? 'Rescan' : 'Scan now'),
+      link('https://pump.fun/coin/' + t.mint, 'pump.fun'), link('https://dexscreener.com/solana/' + t.mint, 'DexScreener'), link('https://solscan.io/token/' + t.mint, 'Solscan')));
+  const kv = h('div', { class: 'kv' },
+    h('div', null, h('span', null, 'Mint'), h('b', null, solscan(t.mint, 'token'))),
+    h('div', null, h('span', null, 'Creator'), h('b', null, t.creator ? solscan(t.creator) : '—')),
+    h('div', null, h('span', null, 'Market cap'), h('b', null, capText(t.mcapSol), t.mcapSol != null && state.solUsd ? h('span', { class: 'note' }, ' ' + fmt(t.mcapSol, 1) + ' SOL') : null)),
+    h('div', null, h('span', null, 'Peak (tracked)'), h('b', null, capText(t.peakSol))),
+    h('div', null, h('span', null, 'Age'), h('b', null, ago(t.createdAt))),
+    h('div', null, h('span', null, 'Unique buyers'), h('b', null, String(t.buyers.size))),
+    h('div', null, h('span', null, 'Curve reserves'), h('b', null, t.vT ? fmt(t.vT, 2) + ' tok / ' + fmt(t.vS, 2) + ' SOL' : '—')),
+    h('div', null, h('span', null, 'Stream coverage'), h('b', { class: t.gap ? 'c-warn' : '' }, t.fromLaunch ? (t.gap ? 'from launch, with a gap' : 'from launch') : 'joined late')));
+  const key = t.mint + ':' + (t.scan ? t.scan.at : t.status) + ':' + (t.scanError || '');
+  if (box.dataset.key === key && t.scan) { const old = box.querySelector('.kv'); if (old) old.replaceWith(kv); return; }
+  box.dataset.key = key;
+  const kids = [head, kv];
+  const stepNames = [['guard', 'GUARD'], ['scanner', 'SCANNER'], ['carto', 'CARTOGRAPHER'], ['shield', 'SHIELD'], ['orb', 'ORB']];
+  if (t.status === 'scanning' || t.scan || t.status === 'error') kids.push(h('div', { class: 'steps' }, stepNames.map(([k, n]) => h('span', { class: 'step ' + (t.steps[k] || '') }, n))));
+  if (t.scanError) kids.push(h('div', { class: 'warnbox' }, 'Scan stopped: ' + t.scanError + '. Public RPC endpoints rate-limit hard; add your own RPC URL in Settings.'));
+  if (!t.scan) {
+    kids.push(mod('RADAR', 'live', [line('Meets thresholds', qualifies(t) ? 'yes' : 'not yet', qualifies(t) ? 'c-ok' : ''),
+      line('Rules', `≥ ${S.minBuyers} buyers, ≥ ${S.minMcap} SOL cap, ≤ ${S.maxAge} min old`),
+      h('div', { class: 'note' }, age > S.maxAge ? 'Older than the RADAR window; you can still scan it by hand.' : 'Auto-scan runs the moment the thresholds are met.')], true));
+    box.replaceChildren(...kids); return;
+  }
+  const r = t.scan, res = r.result, m = r.metrics;
+  // ORB verdict first: summary before detail
+  const col = res.verdict === 'PASS' ? 'var(--ok)' : res.verdict === 'CAUTION' || res.verdict === 'INCOMPLETE' ? 'var(--warn)' : 'var(--bad)';
+  const orbBody = [h('div', { class: 'verdict' },
+    h('div', { class: 'score', style: `border-color:${col};box-shadow:0 0 18px ${col}33` }, h('div', null, h('b', { style: `color:${col}` }, res.score == null ? '—' : String(res.score)), h('span', null, res.verdict))),
+    res.verdict === 'INCOMPLETE'
+      ? h('div', { class: 'checks' }, h('div', null, 'Not enough data for an honest score. Missing:'), ...(res.reasons || []).map(x => h('div', { class: 'c-warn' }, '· ' + x)), h('div', { class: 'note' }, 'Rescan, or set a faster RPC in Settings.'))
+      : h('div', { class: 'checks' }, res.rules.map(x => h('div', { class: 'ck' }, h('span', { class: x.pass ? 'c-ok' : x.soft ? 'c-dim' : 'c-bad' }, x.pass ? '✓' : x.soft ? '?' : '✗'), h('span', null, x.label, ' ', h('span', { class: 'why' }, x.value + ' (' + x.limit + ')')), h('span', { class: 'note' }, x.hard && !x.pass ? 'hard fail' : x.penalty ? '−' + Math.round(x.penalty) : ''))))),
+    h('div', { class: 'formula' },
+      h('div', null, h('code', null, 'Q_risk = F × Σ Shareᵢ'), ' = ', fmt(r.float, 2), ' × ', pct(r.exposure, 2), ' = ', h('b', null, fmt(r.Q, 2) + ' tokens'), ` (${r.riskyCount} unique wallets)`),
+      h('div', null, h('code', null, 'P_after / P_before = (R / (R + Q_risk))²'), ' = (', fmt(r.R, 2), ' / (', fmt(r.R, 2), ' + ', fmt(r.Q, 2), '))² = ', h('b', null, r.stress ? r.stress.ratio.toFixed(3) : '—'), r.stress ? ` → ${pct(r.stress.drop)} drop` : ''),
+      h('div', { class: 'note' }, 'F = supply outside the bonding curve' + (r.poolBal ? ' and pool' : '') + '. R = ' + (t.graduated || !r.curveBal ? 'pool token reserves (DexScreener)' : 'virtual token reserves of the bonding curve') + '. A model of one bad case, not a prediction.'))];
+  const shield = [line('Creator', t.creator ? solscan(t.creator) : '—'),
+    line('Wallet activity', r.creatorTxCount ? r.creatorTxCount + ' txs' + (r.creatorFirstSeen ? ', first seen ' + ago(r.creatorFirstSeen) + ' ago' : '') : '—'),
+    line('Earlier launches found', r.creatorLaunches == null ? 'unknown' : String(r.creatorLaunches), r.creatorLaunches >= 3 && r.creatorGraduated === 0 ? 'c-bad' : ''),
+    line('…of which graduated', r.creatorGraduated == null ? '—' : String(r.creatorGraduated)),
+    line('Launches this session', String(r.sessionLaunches), r.sessionLaunches >= 3 ? 'c-bad' : ''),
+    h('div', { class: 'note' }, r.historyNote || '')];
+  const guard = [line('Mint authority', r.mintAuthority ? 'ACTIVE' : 'revoked', r.mintAuthority ? 'c-bad' : 'c-ok'),
+    line('Freeze authority', r.freezeAuthority ? 'ACTIVE' : 'revoked', r.freezeAuthority ? 'c-bad' : 'c-ok'),
+    line('Creator bought at launch', r.creatorInitial ? fmt(r.creatorInitial, 2) + ' tokens' : 'none'),
+    line('Creator holds now', r.creatorBal == null ? 'unknown' : fmt(r.creatorBal, 2) + ' (' + pct(m.creatorShare) + ' of float)', m.creatorShare > 0.05 ? 'c-warn' : ''),
+    line('Creator + linked wallets', pct(m.devLinkedShare), m.devLinkedShare >= 0.2 ? 'c-bad' : ''),
+    line('Launch-slot buyers', r.createSlot != null ? r.launchSlotBuyers.length + ' wallets, still hold ' + pct(r.bundleShare) : 'unknown (launch not reached in curve history)', r.bundleShare >= 0.05 ? 'c-warn' : ''),
+    h('div', { class: 'note' }, r.fullCoverage ? 'Every trade since launch was seen, so "no buy" and "transfer in" flags are on.' : 'Not every trade since launch was seen (joined late, a stream gap, or graduated), so "no buy" and "transfer in" flags are off.')];
+  const scanner = [h('div', { class: 'note' }, `Float ${fmt(r.float, 2)} tokens · curve holds ${fmt(r.curveBal, 2)}${r.poolBal ? ' · pool holds ' + fmt(r.poolBal, 2) : ''} · ${r.curveTxCount || 0} curve txs read`),
+    h('div', { class: 'tbl' }, h('table', null, h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Holder'), h('th', { class: 'n' }, 'Balance'), h('th', { class: 'n' }, '% float'), h('th', { class: 'n' }, 'Net bought'), h('th', null, 'Flags'))),
+      h('tbody', null, r.holders.slice(0, 20).map((x, i) => h('tr', null, h('td', null, String(i + 1)), h('td', null, solscan(x.owner)), h('td', { class: 'n' }, fmt(x.balance, 2)), h('td', { class: 'n' }, pct(x.share, 2)), h('td', { class: 'n' }, x.bought > 0 ? fmt(x.bought, 2) : '—'), h('td', null, flagChips(x.flags))))))),
+    h('div', { class: 'note' }, r.curveHistoryComplete ? 'First buyers rebuilt from the oldest bonding-curve transactions.' : 'Curve history is longer than 4,000 transactions; these are the earliest found, not necessarily the first.'),
+    h('div', { class: 'tbl' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'First buyers'), h('th', null, 'Slot'), h('th', { class: 'n' }, 'Tokens'), h('th', { class: 'n' }, 'SOL'), h('th', null, ''))),
+      h('tbody', null, r.firstBuyers.map(b => h('tr', null, h('td', null, solscan(b.signer)), h('td', null, b.slot === r.createSlot ? h('span', { class: 'c-warn' }, String(b.slot) + ' (launch)') : String(b.slot)), h('td', { class: 'n' }, fmt(b.delta, 2)), h('td', { class: 'n' }, b.solDelta ? fmt(-b.solDelta, 3) : '—'), h('td', null, b.signer === t.creator ? h('span', { class: 'chip c-bad' }, 'creator') : link('https://solscan.io/tx/' + b.sig, 'tx')))))))];
+  const carto = [h('canvas', { id: 'graph', width: '900', height: '520', 'aria-label': 'Wallet links between top holders' }),
+    h('div', { class: 'note' }, `${r.clusters.length} linked clusters · ${r.edges.length} funding links · ${r.busyFunders.length} high-volume funders ignored (exchanges and bots fund thousands of wallets, so they prove nothing).`)];
+  const mods = [mod('ORB', 'verdict', orbBody, true), mod('SHIELD', 'creator record', shield), mod('GUARD', 'launch control', guard), mod('SCANNER', 'holders and first buyers', scanner, true), mod('CARTOGRAPHER', 'who funded whom', carto, true)];
+  box.replaceChildren(...kids, h('div', { class: 'mods' }, mods));
+  drawGraph(t);
+}
+
+function drawGraph(t) {
+  const c = $('graph'); if (!c || !t.scan) return; const g = c.getContext('2d'); const r = t.scan;
+  const W = c.width, H = c.height; g.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement); const C = n => css.getPropertyValue(n).trim();
+  const hs = r.holders.slice(0, 20), rank = new Map(hs.map((x, i) => [x.owner, i + 1])), pos = new Map();
+  // linked groups (and the creator) get the top band, labeled; unlinked holders sit in a ranked row at the bottom
+  const groups = r.clusters.map(cl => cl.slice());
+  if (t.creator && !groups.some(cl => cl.includes(t.creator))) groups.push([t.creator]);
+  const topH = H * 0.66, n = Math.max(1, groups.length);
+  groups.forEach((mem, i) => {
+    const gx = (i + 0.5) * W / n, gy = 110 + (topH - 150) / 2, rad = Math.min(W / n * 0.3, (topH - 150) * 0.42);
+    mem.forEach((w, j) => { const a = -Math.PI / 2 + (j / mem.length) * Math.PI * 2; pos.set(w, mem.length > 1 ? [gx + Math.cos(a) * rad, gy + Math.sin(a) * rad] : [gx, gy]); });
+  });
+  const solo = hs.filter(x => !pos.has(x.owner));
+  solo.forEach((x, i) => pos.set(x.owner, [(i + 0.5) * W / Math.max(1, solo.length), topH + (H - topH) * 0.42]));
+  for (const [a, b] of r.edges) if (!pos.has(b)) { const pa = pos.get(a) || [W / 2, topH / 2]; const grp = groups.find(cl => cl.includes(a)); const cx = grp ? grp.reduce((s, w) => s + (pos.get(w) || pa)[0], 0) / grp.length : pa[0]; pos.set(b, [cx, 72]); }
+  g.lineWidth = 2;
+  for (const [a, b] of r.edges) { const pa = pos.get(a), pb = pos.get(b); if (!pa || !pb) continue; g.strokeStyle = C('--warn'); g.globalAlpha = 0.7; g.beginPath(); g.moveTo(pa[0], pa[1]); g.lineTo(pb[0], pb[1]); g.stroke(); }
+  g.globalAlpha = 1;
+  g.strokeStyle = C('--line2'); g.setLineDash([6, 6]); g.beginPath(); g.moveTo(20, topH); g.lineTo(W - 20, topH); g.stroke(); g.setLineDash([]);
+  const maxB = Math.max(1, ...hs.map(x => x.balance));
+  g.textAlign = 'center'; g.font = '17px ' + C('--mono');
+  for (const [w, [x, y]] of pos) {
+    const hd = hs.find(q => q.owner === w), isC = w === t.creator, isFunder = !hd && !isC;
+    const rr = hd ? 7 + 15 * Math.sqrt(hd.balance / maxB) : isC ? 11 : 5;
+    g.fillStyle = isC ? C('--bad') : isFunder ? C('--faint') : hd.cluster != null ? C('--warn') : hd.flags && hd.flags.length ? C('--ice') : C('--phos2');
+    g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill();
+    g.fillStyle = C('--dim');
+    const inTop = y < topH;
+    const label = isC ? 'creator' : isFunder ? 'funder ' + short(w) : inTop ? '#' + rank.get(w) + ' ' + short(w) : '#' + rank.get(w);
+    g.fillText(label, x, isFunder ? y - rr - 8 : y + rr + 18);
+  }
+  g.textAlign = 'left';
+  [['--bad', 'creator'], ['--warn', 'linked'], ['--ice', 'flagged'], ['--phos2', 'clean'], ['--faint', 'funder']].forEach(([v, l], i) => { g.fillStyle = C(v); g.fillRect(14 + i * 150, 14, 14, 14); g.fillStyle = C('--dim'); g.fillText(l, 34 + i * 150, 27); });
+  g.fillStyle = C('--faint'); g.fillText(solo.length ? 'not linked to anyone (dot size = balance, # = holder rank)' : '', 20, topH + 26);
+}
+
+function paintOutcomes() {
+  const v = $('o-view').value; const rows = state.outcomes.filter(o => v === 'all' || (v === 'pass' ? o.pass : !o.pass));
+  const tb = $('otbl').tBodies[0];
+  tb.replaceChildren(...(rows.length ? rows.map(o => {
+    const now = o.now && o.cap0 ? o.now / o.cap0 : null, pk = o.peak && o.cap0 ? o.peak / o.cap0 : null;
+    return h('tr', null, h('td', null, link('https://dexscreener.com/solana/' + o.mint, (o.symbol ? '$' + o.symbol : short(o.mint)))),
+      h('td', null, h('span', { class: 'chip ' + (o.pass ? 'c-ok' : o.verdict === 'CAUTION' || o.verdict === 'INCOMPLETE' ? 'c-warn' : 'c-bad') }, o.verdict)),
+      h('td', { class: 'n' }, o.score == null ? '—' : String(o.score)), h('td', null, ago(o.at) + ' ago'),
+      h('td', { class: 'n' }, capText(o.cap0)), h('td', { class: 'n' }, capText(o.now)),
+      h('td', { class: 'n' }, pk ? pk.toFixed(2) + '×' : '—'), h('td', { class: 'n ' + (now == null ? '' : now >= 1 ? 'c-ok' : 'c-bad') }, now ? now.toFixed(2) + '×' : '—'));
+  }) : [h('tr', null, h('td', { colspan: '8', class: 'note' }, 'No scans yet. Every token you scan is logged here and tracked afterwards, winners and losers alike.'))]));
+  const stat = (arr) => { const nows = arr.map(o => o.now / o.cap0).filter(isFinite); return { n: arr.length, med: CORE.median(nows), up: nows.length ? nows.filter(x => x >= 1).length / nows.length : null }; };
+  const p = stat(state.outcomes.filter(o => o.pass)), f = stat(state.outcomes.filter(o => !o.pass));
+  const card = (t, v, s) => h('div', { class: 'ctr' }, h('b', null, v), h('span', null, t), s ? h('div', { class: 'note' }, s) : null);
+  $('sum').replaceChildren(card('passed: median now ×', p.med == null ? '—' : p.med.toFixed(2) + '×', p.n + ' tokens'), card('passed: above scan cap', pct(p.up, 0)),
+    card('failed: median now ×', f.med == null ? '—' : f.med.toFixed(2) + '×', f.n + ' tokens'), card('failed: above scan cap', pct(f.up, 0)));
+}
+
+// ---------- settings & method ----------
+function loadSettingsForm() {
+  $('s-rpc').value = S.rpc; $('s-buyers').value = S.minBuyers; $('s-mcap').value = S.minMcap; $('s-age').value = S.maxAge;
+  $('s-max').value = S.maxTracked; $('s-pass').value = S.passAt; $('s-fresh').value = S.freshHours;
+  $('b-auto').textContent = 'Auto-scan: ' + (S.auto ? 'on' : 'off'); $('b-auto').classList.toggle('primary', S.auto);
+  const R = CORE.RULES;
+  $('method').replaceChildren(
+    h('div', null, h('b', null, 'How the score works. '), 'It starts at 100 and loses points per check; hard fails force 0. Every check and its number is shown on the token. These are risk heuristics on public data, not predictions, and not financial advice.'),
+    h('div', null, `Hard fails: mint or freeze authority still active; a price drop of ${pct(R.hardStress, 0)} or more if risky holders sell together; creator plus linked wallets holding ${pct(R.hardDevLinked, 0)}+ of the float.`),
+    h('div', null, `Passes every check: no hard fail, risky exposure under ${pct(R.exposureMax, 0)}, modeled drop under ${pct(R.stressMax, 0)}, top 10 at most ${pct(R.top10Max, 0)}, launch-slot buys under ${pct(R.bundleMax, 0)}, creator holds at most ${pct(R.creatorMax, 0)}, no cluster tied to the creator, and a score of at least the alert threshold. If key data is missing the verdict is INCOMPLETE, never a guess.`),
+    h('div', null, 'Risky holders: the creator, wallets linked by a shared funder (high-volume funders ignored), wallets first seen recently, holders with no buy on record, holders who received more by transfer than they bought, and launch-slot buyers.'),
+    h('div', null, 'Data: PumpPortal live stream (launches, trades), your Solana RPC (holders, transactions, wallet history), DexScreener (pools after graduation, creator graduation check), CoinGecko (SOL price, display only).'));
+}
+$('s-save').addEventListener('click', () => {
+  const n = (id, d) => { const v = Number($(id).value); return isFinite(v) && v > 0 ? v : d; };
+  const url = $('s-rpc').value.trim();
+  if (url && !/^https:\/\//.test(url)) { $('s-msg').textContent = 'The RPC URL must start with https://'; return; }
+  Object.assign(S, { rpc: url || DEF.rpc, minBuyers: n('s-buyers', DEF.minBuyers), minMcap: n('s-mcap', DEF.minMcap), maxAge: n('s-age', DEF.maxAge), maxTracked: Math.min(150, n('s-max', DEF.maxTracked)), passAt: Math.min(100, n('s-pass', DEF.passAt)), freshHours: n('s-fresh', DEF.freshHours) });
+  store.set('settings', S); state.rpcErr = 0; loadSettingsForm(); paintPills(); $('s-msg').textContent = 'Saved.';
+});
+$('b-auto').addEventListener('click', () => { S.auto = !S.auto; store.set('settings', S); loadSettingsForm(); });
+$('b-pause').addEventListener('click', () => { state.paused = !state.paused; $('b-pause').textContent = state.paused ? 'Resume feed' : 'Pause feed'; if (!state.paused) scheduleFeed(); });
+$('f-view').addEventListener('change', paintFeed);
+$('o-view').addEventListener('change', paintOutcomes);
+$('b-clear').addEventListener('click', (e) => {
+  const b = e.currentTarget;
+  if (b.dataset.armed) { state.outcomes = []; store.set('outcomes', []); paintOutcomes(); b.textContent = 'Clear log'; delete b.dataset.armed; return; }
+  b.dataset.armed = '1'; b.textContent = 'Tap again to clear'; setTimeout(() => { b.textContent = 'Clear log'; delete b.dataset.armed; }, 3000);
+});
+$('b-scanmint').addEventListener('click', () => {
+  const v = $('f-mint').value.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)) { $('f-mint').setCustomValidity('Paste a Solana mint address'); $('f-mint').reportValidity(); return; }
+  $('f-mint').setCustomValidity('');
+  let t = state.tokens.get(v);
+  if (!t) { t = newToken({ mint: v, fromLaunch: false }); state.tokens.set(v, t); state.order.unshift(v); t.subscribed = true; wsSend({ method: 'subscribeTokenTrade', keys: [v] }); hydrate(t); }
+  select(v); t.status = 'watch'; enqueue(t, 'manual');
+});
+async function hydrate(t) {
+  const d = await dexInfo(t.mint);
+  if (d && state.solUsd && d.fdvUsd) { t.mcapSol = d.fdvUsd / state.solUsd; t.peakSol = t.mcapSol; }
+  if (d && d.dexId && d.dexId !== 'pumpfun') t.graduated = true;
+  repaint(t);
+}
+
+// ---------- boot ----------
+loadSettingsForm(); paintPills(); paintCounters(); paintOutcomes();
+solPrice(); setInterval(solPrice, 60e3);
+setInterval(() => { enforceCap(); scheduleFeed(); }, 15e3);
+setInterval(refreshGraduatedOutcomes, 60e3);
+setInterval(() => { const t = state.tokens.get(state.selected); if (t) scheduleDetail(); }, 5e3);
+setInterval(() => store.set('outcomes', state.outcomes), 30e3);
+connect();
+window.__radar = { state, S, CORE }; // handy in the browser console
+})();
+</script>
+</body>
+</html>

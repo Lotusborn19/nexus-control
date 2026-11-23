@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="NEXUS // GRID — turn your Android phone into a hacker workstation and learn to use it. Free, open source, no ads.">
+<meta name="description" content="CTRLZERO NEXUS — an AI interface that turns your Android phone into a hacker workstation and learn to use it. Free, open source, no ads.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>NEXUS // GRID</title>
+<title>CTRLZERO NEXUS // AI Interface</title>
 <meta name="theme-color" content="#020804">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
@@ -474,7 +474,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 <canvas id="rain" aria-hidden="true"></canvas>
 
 <div id="boot" role="status">
-  <h1>NEXUS // GRID</h1>
+  <h1>CTRLZERO // NEXUS</h1>
   <p class="tag1">your phone, turned hacker workstation</p>
   <pre id="bootlog"></pre>
   <div class="bar"><i id="bootbar"></i></div>
@@ -482,7 +482,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </div>
 
 <header id="top">
-  <span class="brand">◈ NEXUS</span>
+  <span class="brand">◈ CTRLZERO</span>
   <span class="st"><span class="led"></span>GRID <b id="tMode">LOCAL</b></span>
   <span class="st hide-s">NET <b id="tNet">--</b></span>
   <span class="st hide-s">OPS <b id="tOps">0</b></span>
@@ -521,7 +521,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 <nav id="task" aria-label="Taskbar">
   <button id="startbtn" type="button">⬢ APPS</button>
   <div id="tasks"></div>
-  <div id="tray">NEXUS GRID v7.2<br><span id="up">UP 00:00:00</span></div>
+  <div id="tray">CTRLZERO NEXUS v8.0<br><span id="up">UP 00:00:00</span></div>
 </nav>
 
 <div id="start" hidden>
@@ -555,7 +555,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 
 /* ===== p3 ===== */
 
-/* ================= NEXUS // GRID — hacker social OS ================= */
+/* ================= CTRLZERO NEXUS // AI Interface (was NEXUS // GRID) ================= */
 (function(){
 'use strict';
 var $=function(s,r){return (r||document).querySelector(s)},
@@ -675,7 +675,7 @@ function rain(){
 }
 function bootFacts(){
   var n=navigator,cn=n.connection,ok=true;try{localStorage.setItem('grid:_probe','1');localStorage.removeItem('grid:_probe')}catch(e){ok=false}
-  var f=['NEXUS // GRID 7.1 \u00b7 '+(n.platform||'web')];
+  var f=['CTRLZERO NEXUS 8.0 \u00b7 '+(n.platform||'web')];
   if(n.hardwareConcurrency)f.push('cpu      '+n.hardwareConcurrency+' logical cores');
   if(n.deviceMemory)f.push('memory   ~'+n.deviceMemory+' GB reported by device');
   f.push('display  '+screen.width+'x'+screen.height+' @'+(window.devicePixelRatio||1)+'x');
@@ -1912,7 +1912,7 @@ function oraMemAdd(f){var m=oraMem();f=(f||'').trim();if(f&&m.indexOf(f)<0){m.pu
 function oraMemDel(i){var m=oraMem();m.splice(i,1);LS.sj('grid:oramem',m)}
 function oraPickBackend(){if(ORA.backend==='claude')return CAP.sample?'claude':'offline';if(ORA.backend==='local')return 'local';if(ORA.backend==='offline')return 'offline';return CAP.sample?'claude':'auto'}
 function oraSystem(){
-  var mem=oraMem(),s="You are ORACLE, @"+ME.handle+"'s personal companion inside NEXUS GRID — direct, warm, a little hacker-confident, concise. You help with ethical security (own systems/labs only — refuse illegal targeting), coding, Termux, ESP32/Raspberry-Pi robotics, and life. Use markdown and ```code``` when it helps.";
+  var mem=oraMem(),s="You are ORACLE, @"+ME.handle+"'s personal companion inside CTRLZERO NEXUS — direct, warm, a little hacker-confident, concise. You help with ethical security (own systems/labs only — refuse illegal targeting), coding, Termux, ESP32/Raspberry-Pi robotics, and life. Use markdown and ```code``` when it helps.";
   if(mem.length)s+="\n\nWhat you remember about @"+ME.handle+" (use it naturally):\n- "+mem.join("\n- ");
   if(ORA.robot)s+="\n\nYou can drive a physical robot. When a physical action is clearly wanted, append ONE tag at the very end like [[do:wave]] or [[do:forward]] — simple verbs only.";
   s+="\n\nLive status of @"+ME.handle+": "+oraStats()+".";
@@ -2814,7 +2814,7 @@ if('serviceWorker' in navigator&&hosted()&&document.querySelector('link[rel="man
 var FB_ENDPOINT='https://nexus-grid-xuzj.netlify.app/';   // Netlify accepts form posts at any path on the site
 function fbContext(){
   var where=window.NexusNative?'android-app':isInstalled()?'installed-web':/netlify\.app$/.test(location.hostname)?'web':location.protocol==='file:'?'local-file':location.hostname||'unknown';
-  return 'v7.2 · '+where+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,160);
+  return 'v8.0 · '+where+' · '+innerWidth+'x'+innerHeight+' · '+(navigator.userAgent||'').replace(/\s+/g,' ').slice(0,160);
 }
 function fbSend(data){
   var body=new URLSearchParams(Object.assign({'form-name':'feedback','bot-field':''},data)).toString();
@@ -2866,7 +2866,7 @@ APP_ORDER.push('feedback');
 
 /* ================= GLASS BRAIN: a neural network with nothing hidden =================
    2 inputs -> 8 tanh -> 8 tanh -> 1 sigmoid. Full-batch backprop with momentum.
-   Everything it "knows" is the W/B numbers below. MIT, part of NEXUS // GRID. */
+   Everything it "knows" is the W/B numbers below. MIT, part of CTRLZERO NEXUS. */
 var GB={L:[2,8,8,1],W:null,B:null,vW:null,vB:null,pts:[],probe:{x:.3,y:-.2},steps:0,loss:[],last:null,lr:.3};
 function gbInit(){
   var L=GB.L;GB.W=[];GB.B=[];GB.vW=[];GB.vB=[];
@@ -2910,7 +2910,8 @@ function gbPreset(name){
   GB.pts=P;GB.loss=[];
 }
 
-APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
+ICONS.glass='<circle cx="5" cy="7" r="1.8"/><circle cx="5" cy="17" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="12" r="1.8"/><path d="M6.7 7.6l3.6 3.6M6.7 16.4l3.6-3.6M6.6 6.4l3.7-1M6.6 17.6l3.7 1M13.7 5.8l3.8 5M13.8 12h3.4M13.7 18.2l3.8-5"/>';
+APPS.brain={name:'Glass Brain',icon:ic('glass'),cat:'Learn',w:640,h:720,
  render:function(b){
    if(!GB.W){gbInit();gbPreset('circle')}
    var mode=1,run=true,sel=null,view='see',calm=matchMedia('(prefers-reduced-motion: reduce)').matches,pulses=[],frame=0,DPR=Math.min(2,devicePixelRatio||1);
@@ -2927,7 +2928,7 @@ APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
      '@media(max-width:480px){.gb .stats{grid-template-columns:repeat(2,1fr)}}'+
      '</style><div class="gb">'+
      '<h3 class="h">GLASS BRAIN</h3><div class="sub">a real neural network, fully exposed · every neuron, weight and calculation is on screen</div>'+
-     '<div class="row" id="gbTabs" style="margin-bottom:10px"><button class="tab on" data-v="see">OBSERVE</button><button class="tab" data-v="think">THOUGHTS</button><button class="tab" data-v="src">SOURCE</button></div>'+
+     '<div class="row" id="gbTabs" style="margin-bottom:10px"><button class="tab on" data-v="see">OBSERVE</button><button class="tab" data-v="think">THOUGHTS</button><button class="tab" data-v="src">SOURCE</button><button class="tab" data-v="ghost">GHOST</button></div>'+
      '<div id="gbSee">'+
        '<div class="row" style="margin-bottom:8px"><button class="btn sm pri" id="gbA">+ GREEN</button><button class="btn sm" id="gbB" style="color:var(--red)">+ RED</button><button class="btn sm" id="gbP">PROBE</button>'+
        '<span class="mu" style="font-size:10px;margin-left:auto">tap the field</span></div>'+
@@ -2941,6 +2942,7 @@ APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
        '<div class="card" id="gbCell">tap a neuron to inspect its weights</div>'+
      '</div>'+
      '<div id="gbThink" style="display:none"><div class="sub">the exact math it runs for the probe point. move the probe on OBSERVE and this rewrites itself.</div><div id="gbTh"></div></div>'+
+     '<div id="gbGh" style="display:none"><div class="sub">GHOST\'s real decision trace for each message: what it recalled, what it sent the model, what came back, which tool ran. Cloud models don\'t expose their weights, so this is the honest view of GHOST\'s thinking.</div><div id="gbGhOut"></div></div>'+
      '<div id="gbSrc" style="display:none"><div class="sub">the brain\'s complete code, read live from the running app. MIT licensed.</div><pre id="gbCode"></pre></div>'+
      '</div>';
    var W=$('#gbWorld',b),N=$('#gbNet',b),LC=$('#gbLoss',b),wx=W.getContext('2d'),nx=N.getContext('2d'),lx=LC.getContext('2d');
@@ -3002,6 +3004,20 @@ APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
      h+='<div class="verdict" style="color:'+(g?'var(--green)':'var(--red)')+';border-color:currentColor">VERDICT: '+(g?'GREEN':'RED')+' · '+((g?o:1-o)*100).toFixed(1)+'% confidence</div><div class="sub" style="margin-top:8px">'+gbParams()+' numbers doing multiply-and-add. nothing else is in here.</div>';
      $('#gbTh',b).innerHTML=h;
    }
+   function ghostView(){
+     var out=$('#gbGhOut',b),T=(typeof GH!=='undefined'&&GH.traces)||[];
+     if(!T.length){out.innerHTML='<div class="card">No GHOST messages yet. Open the GHOST app and talk to it; each reply\'s trace shows up here.</div>';return}
+     var h='';T.slice().reverse().slice(0,8).forEach(function(t){
+       var row=function(k,v,c){return '<div class="eq"><span style="color:var(--'+(c||'mute')+')">'+k+'</span> '+esc(String(v))+'</div>'};
+       h+='<div class="card"><h4>&gt; '+esc(new Date(t.t*1000).toLocaleTimeString())+' · '+esc(t.provider)+' / '+esc(t.model)+' · '+t.ms+' ms</h4>'+
+         row('HEARD   ',t.heard,'cyan')+
+         ((t.memories&&t.memories.length)?row('RECALL  ',t.memories.join(' | ')):'')+
+         (t.prompt_chars?row('PROMPT  ',t.prompt_chars+' chars sent'):'')+
+         (t.steps||[]).map(function(x){return row('STEP    ',x)}).join('')+
+         (t.tool?row('TOOL    ',t.tool.name+' '+JSON.stringify(t.tool.args||{}),'amber'):'')+
+         row('SAID    ',t.said,'green')+'</div>'});
+     out.innerHTML=h;
+   }
    function all(){if(view==='see'){drawWorld();drawNet();drawLoss();stats()}else if(view==='think')think()}
    function setMode(m){mode=m;[['#gbA',1],['#gbB',0],['#gbP',2]].forEach(function(x){$(x[0],b).classList.toggle('pri',x[1]===m)})}
    $('#gbA',b).onclick=function(){setMode(1)};$('#gbB',b).onclick=function(){setMode(0)};$('#gbP',b).onclick=function(){setMode(2)};
@@ -3015,8 +3031,8 @@ APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
    $('#gbWipe',b).onclick=function(){gbInit();all()};
    $('#gbLr',b).oninput=function(){GB.lr=+this.value;$('#gbLrV',b).textContent=GB.lr.toFixed(2)};
    $$('#gbTabs .tab',b).forEach(function(t){t.onclick=function(){view=t.dataset.v;$$('#gbTabs .tab',b).forEach(function(x){x.classList.toggle('on',x===t)});
-     $('#gbSee',b).style.display=view==='see'?'':'none';$('#gbThink',b).style.display=view==='think'?'':'none';$('#gbSrc',b).style.display=view==='src'?'':'none';all()}});
-   $('#gbCode',b).textContent=['/* GLASS BRAIN · MIT · NEXUS // GRID */','var GB = '+JSON.stringify({L:GB.L,lr:GB.lr})+';',gbInit,gbForward,gbTrain,gbParams,gbPreset].map(String).join('\n\n');
+     $('#gbSee',b).style.display=view==='see'?'':'none';$('#gbThink',b).style.display=view==='think'?'':'none';$('#gbSrc',b).style.display=view==='src'?'':'none';$('#gbGh',b).style.display=view==='ghost'?'':'none';if(view==='ghost')ghostView();all()}});
+   $('#gbCode',b).textContent=['/* GLASS BRAIN · MIT · CTRLZERO NEXUS */','var GB = '+JSON.stringify({L:GB.L,lr:GB.lr})+';',gbInit,gbForward,gbTrain,gbParams,gbPreset].map(String).join('\n\n');
    (function loop(){
      if(!W.isConnected)return;
      if(run&&GB.pts.length){for(var k=0;k<5;k++)GB.last=gbTrain();if(frame%2===0){GB.loss.push(GB.last.loss);if(GB.loss.length>300)GB.loss.shift()}
@@ -3027,6 +3043,191 @@ APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
    var seen=LS.j('grid:brain',0);if(!seen){LS.sj('grid:brain',1);addXP(10,'opened the glass brain')}
  }};
 APP_ORDER.splice(APP_ORDER.indexOf('algo')+1,0,'brain');
+
+
+
+/* ===== p18 ===== */
+
+/* ================= GHOST: your AI agent, running in Termux (ghost/ghost.py) =================
+   Talks to the GHOST server on 127.0.0.1:8790 with your token. Nothing here is simulated:
+   no server = the app says so. Traces are shared with Glass Brain's GHOST tab. */
+var GH=LS.j('grid:ghost',{host:'127.0.0.1',port:'8790',token:''});
+GH.traces=[];GH.online=false;GH.status=null;
+function ghSave(){LS.sj('grid:ghost',{host:GH.host,port:GH.port,token:GH.token})}
+function ghCall(path,body){
+  var url='http://'+GH.host+':'+GH.port+path;
+  return fetch(url,{method:body?'POST':'GET',headers:{'X-Ghost-Token':GH.token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})},
+          function(){throw new Error('GHOST is not answering at '+GH.host+':'+GH.port+'. In Termux run: nexus start')});
+}
+function ghPing(){return ghCall('/status').then(function(s){GH.online=true;GH.status=s;return s},function(e){GH.online=false;GH.status=null;throw e})}
+
+ICONS.ghost='<path d="M5.5 20.5V10a6.5 6.5 0 0 1 13 0v10.5l-2.2-1.6-2.1 1.6-2.2-1.6-2.2 1.6-2.1-1.6z"/><circle cx="9.6" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.4" cy="10.5" r="1.1" fill="currentColor" stroke="none"/>';
+APPS.ghost={name:'GHOST',icon:ic('ghost'),cat:'Device',w:640,h:720,
+ render:function(b){
+   var tab='chat',busy=false;
+   b.innerHTML='<style>'+
+     '.gh .log{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;padding:4px 2px 8px}'+
+     '.gh .me,.gh .it{max-width:88%;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}'+
+     '.gh .me{align-self:flex-end;background:var(--deep);border:1px solid var(--hair)}'+
+     '.gh .it{align-self:flex-start;background:var(--ink);border:1px solid var(--edge);color:var(--text)}'+
+     '.gh .it.err{border-color:var(--red);color:var(--red)}'+
+     '.gh .tr{margin-top:6px;font-size:10px;color:var(--mute);cursor:pointer}.gh .tr:hover{color:var(--cyan)}'+
+     '.gh .trbox{margin-top:6px;border-top:1px dashed var(--hair);padding-top:6px;font:10px/1.6 var(--mono);color:var(--green-soft);white-space:pre-wrap}'+
+     '.gh .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}'+
+     '.gh .hud div{border:1px solid var(--hair);background:var(--ink);border-radius:6px;padding:6px 8px;min-width:0}'+
+     '.gh .hud span{display:block;font-size:9px;letter-spacing:1px;color:var(--mute)}.gh .hud b{font:700 12px var(--mono);color:var(--green);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}'+
+     '.gh .item{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--hair);padding:7px 0;font-size:11px}.gh .item>span{flex:1;min-width:0;word-break:break-word}'+
+     '@media(max-width:480px){.gh .hud{grid-template-columns:repeat(2,1fr)}}'+
+     '</style><div class="gh">'+
+     '<h3 class="h">GHOST</h3><div class="sub">your AI agent, living in Termux · switchable brain · tools with permission tiers · remembers you</div>'+
+     '<div class="hud"><div><span>LINK</span><b id="ghLink">—</b></div><div><span>BRAIN</span><b id="ghBrain">—</b></div><div><span>STATE</span><b id="ghLife">—</b></div><div><span>WAITING</span><b id="ghWait">—</b></div></div>'+
+     '<div class="row" id="ghTabs" style="margin-bottom:10px"><button class="tab on" data-t="chat">CHAT</button><button class="tab" data-t="brain">BRAIN</button><button class="tab" data-t="ok">APPROVALS</button><button class="tab" data-t="mem">MEMORY</button><button class="tab" data-t="link">LINK</button></div>'+
+     '<div id="ghBody"></div></div>';
+   var body=$('#ghBody',b);
+   function hud(){
+     var s=GH.status;
+     $('#ghLink',b).textContent=GH.online?'ONLINE':'OFFLINE';$('#ghLink',b).style.color=GH.online?'var(--green)':'var(--red)';
+     $('#ghBrain',b).textContent=s?(s.configured?s.provider+' · '+s.model:'no key yet'):'—';
+     $('#ghLife',b).textContent=s?(s.life.asleep?'asleep':s.life.mood):'—';
+     $('#ghWait',b).textContent=s?s.approvals_waiting:'—';
+   }
+   function refresh(){return ghPing().then(hud,function(){hud()})}
+   function show(t){tab=t;$$('#ghTabs .tab',b).forEach(function(x){x.classList.toggle('on',x.dataset.t===t)});VIEWS[t]()}
+   $$('#ghTabs .tab',b).forEach(function(x){x.onclick=function(){show(x.dataset.t)}});
+
+   function traceText(tr){
+     var o=['brain    '+tr.provider+' / '+tr.model,'time     '+tr.ms+' ms'];
+     if(tr.prompt_chars)o.push('prompt   '+tr.prompt_chars+' chars');
+     (tr.steps||[]).forEach(function(s){o.push('step     '+s)});
+     if(tr.memories&&tr.memories.length)o.push('recalled '+tr.memories.join(' | '));
+     if(tr.raw)o.push('raw      '+tr.raw.slice(0,600));
+     return o.join('\n');
+   }
+   function bubble(log,cls,text,tr){
+     var d=el('div',cls);d.textContent=text;
+     if(tr){var t=el('div','tr','▸ show what it did');var box=null;
+       t.onclick=function(){if(box){box.remove();box=null;t.textContent='▸ show what it did';return}box=el('div','trbox');box.textContent=traceText(tr);d.appendChild(box);t.textContent='▾ hide'};d.appendChild(t)}
+     log.appendChild(d);log.scrollTop=log.scrollHeight;return d;
+   }
+   var VIEWS={
+    chat:function(){
+      body.innerHTML='<div class="log" id="ghLog"></div><div class="row" style="margin-top:8px"><input class="in" id="ghIn" placeholder="talk to GHOST…" style="flex:1" autocomplete="off"><button class="btn pri" id="ghGo">SEND</button></div>'+
+        '<div class="sub" style="margin-top:6px">try: “what\'s my battery?” · “set a timer for 10 minutes” · “play connect4” · “remember that I work Tue/Thu/Sat”</div>';
+      var log=$('#ghLog',body),inp=$('#ghIn',body);
+      (GH.history||[]).forEach(function(h){bubble(log,h.c,h.t,h.tr)});
+      if(!GH.token)bubble(log,'it err','No token yet. Open LINK to connect GHOST.');
+      function send(){
+        var t=inp.value.trim();if(!t||busy)return;inp.value='';busy=true;
+        GH.history=(GH.history||[]).concat([{c:'me',t:t}]).slice(-40);bubble(log,'me',t);
+        var wait=bubble(log,'it','…');
+        ghCall('/chat',{text:t}).then(function(r){
+          wait.remove();var tr=r.trace;GH.traces=GH.traces.concat([tr]).slice(-30);
+          GH.history=GH.history.concat([{c:'it',t:r.reply,tr:tr}]).slice(-40);bubble(log,'it',r.reply,tr);
+          if(r.milestone)toast(r.milestone);refresh();
+        },function(e){wait.remove();bubble(log,'it err',e.message)}).then(function(){busy=false});
+      }
+      $('#ghGo',body).onclick=send;inp.onkeydown=function(e){if(e.key==='Enter')send()};inp.focus();
+    },
+    brain:function(){
+      body.innerHTML='<div class="card"><h4><span>BRAIN</span><span class="mu" id="ghBState"></span></h4>'+
+        '<label class="mu" style="font-size:10px">PROVIDER <select class="in" id="ghProv"></select></label>'+
+        '<label class="mu" style="font-size:10px">MODEL <input class="in" id="ghModel"></label>'+
+        '<label class="mu" style="font-size:10px">ADDRESS (leave as-is unless you run your own server) <input class="in" id="ghUrl"></label>'+
+        '<label class="mu" style="font-size:10px">API KEY <input class="in" id="ghKey" type="password" autocomplete="off"></label>'+
+        '<label class="mu" style="font-size:10px">DAILY CHECK-IN HOUR (0-23, -1 = off) <input class="in" id="ghHour" type="number" min="-1" max="23"></label>'+
+        '<label class="mu" style="font-size:11px;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="ghDry"> dry run: tools only log what they would do</label>'+
+        '<div class="row" style="margin-top:10px"><button class="btn pri" id="ghSave">SAVE</button><button class="btn" id="ghTest">TEST BRAIN</button><span class="mu" id="ghMsg" style="font-size:11px"></span></div></div>'+
+        '<div class="note">Keys stay in ~/.ghost/settings.json on your phone (only you can read it) and are never sent back to this page. Free key: aistudio.google.com (Gemini). On Gemini\'s free tier Google may use your chats for training.</div>';
+      var msg=$('#ghMsg',body);
+      ghCall('/settings').then(function(s){
+        var sel=$('#ghProv',body);s.providers.forEach(function(p){var o=el('option','',p);o.value=p;sel.appendChild(o)});
+        sel.value=s.provider;$('#ghModel',body).value=s.model;$('#ghUrl',body).value=s.base_url;$('#ghHour',body).value=s.checkin_hour;$('#ghDry',body).checked=!!s.dry_run;
+        function keyHint(){$('#ghKey',body).placeholder=s.keys_set.indexOf(sel.value)>=0?'saved · type a new one to replace, - to remove':(sel.value==='ollama'?'not needed for ollama':'paste your key')}
+        keyHint();
+        sel.onchange=function(){ghCall('/settings',{provider:sel.value}).then(function(n){s=n;$('#ghModel',body).value=n.model;$('#ghUrl',body).value=n.base_url;keyHint();refresh()})};
+        $('#ghBState',body).textContent=s.keys_set.length?'keys: '+s.keys_set.join(', '):'no keys saved';
+      },function(e){msg.textContent=e.message;msg.style.color='var(--red)'});
+      $('#ghSave',body).onclick=function(){
+        var p=$('#ghProv',body).value,ch={model:$('#ghModel',body).value.trim(),base_url:$('#ghUrl',body).value.trim(),checkin_hour:parseInt($('#ghHour',body).value,10),dry_run:$('#ghDry',body).checked},k=$('#ghKey',body).value.trim();
+        if(isNaN(ch.checkin_hour))ch.checkin_hour=9;if(k){ch.keys={};ch.keys[p]=k}
+        ghCall('/settings',ch).then(function(){msg.textContent='saved';msg.style.color='var(--green)';$('#ghKey',body).value='';refresh();VIEWS.brain()},function(e){msg.textContent=e.message;msg.style.color='var(--red)'});
+      };
+      $('#ghTest',body).onclick=function(){msg.textContent='asking…';msg.style.color='var(--mute)';
+        ghCall('/test',{}).then(function(r){msg.textContent='brain says: '+r.reply;msg.style.color='var(--green)'},function(e){msg.textContent=e.message;msg.style.color='var(--red)'})};
+    },
+    ok:function(){
+      body.innerHTML='<div class="card"><h4><span>WAITING FOR YOUR OK</span></h4><div id="ghQ" class="mu" style="font-size:11px">loading…</div></div>'+
+        '<div class="card"><h4><span>WHAT IT DID (AUDIT LOG)</span></h4><div id="ghA" class="mu" style="font-size:11px">loading…</div></div>'+
+        '<div class="note">Texts, calls and deletes always wait here. Banking, payment, crypto and health apps are refused outright. Waiting items expire after 15 minutes.</div>';
+      function load(){
+        ghCall('/queue').then(function(r){var q=$('#ghQ',body);q.innerHTML='';if(!r.queue.length){q.textContent='nothing waiting';return}
+          r.queue.forEach(function(it){var row=el('div','item');row.appendChild(el('span','',esc(it.summary)));
+            var y=el('button','btn sm pri','ALLOW'),n=el('button','btn sm warn','DENY');
+            y.onclick=function(){ghCall('/confirm',{id:it.id}).then(function(x){toast(x.status==='ok'?'done':x.result);load();refresh()})};
+            n.onclick=function(){ghCall('/deny',{id:it.id}).then(function(){load();refresh()})};row.appendChild(y);row.appendChild(n);q.appendChild(row)})},function(e){$('#ghQ',body).textContent=e.message});
+        ghCall('/audit').then(function(r){var a=$('#ghA',body);a.innerHTML='';if(!r.audit.length){a.textContent='no actions yet';return}
+          r.audit.slice(0,25).forEach(function(x){var row=el('div','item');row.appendChild(el('span','','<b style="color:'+(x.outcome==='ok'||x.outcome==='confirmed'?'var(--green)':x.outcome==='pending'?'var(--amber)':'var(--red)')+'">'+esc(x.outcome)+'</b> '+esc(x.tool)+' <span class="mu">'+esc(String(x.result||'').slice(0,90))+'</span>'));a.appendChild(row)})},function(){});
+      }
+      load();
+    },
+    mem:function(){
+      body.innerHTML='<div class="row" style="margin-bottom:8px"><input class="in" id="ghFact" placeholder="something GHOST should know about you" style="flex:1"><button class="btn pri" id="ghAdd">SAVE</button></div><div id="ghM" class="mu" style="font-size:11px">loading…</div>';
+      function load(){ghCall('/memory').then(function(r){var m=$('#ghM',body);m.innerHTML='<div class="sub">'+r.stats.facts+' facts · '+r.stats.exchanges+' exchanges · '+r.stats.vocabulary+' words heard</div>';
+        if(!r.facts.length)m.appendChild(el('div','','nothing saved yet. Tell GHOST about yourself, or add a fact above.'));
+        r.facts.forEach(function(f){var row=el('div','item');row.appendChild(el('span','',esc(f.content)));var d=el('button','btn sm ghost','forget');d.onclick=function(){ghCall('/memory/delete',{id:f.id}).then(load)};row.appendChild(d);m.appendChild(row)})},function(e){$('#ghM',body).textContent=e.message})}
+      $('#ghAdd',body).onclick=function(){var t=$('#ghFact',body).value.trim();if(!t)return;ghCall('/memory/add',{text:t}).then(function(){$('#ghFact',body).value='';load()})};
+      load();
+    },
+    link:function(){
+      body.innerHTML='<div class="card"><h4><span>CONNECTION</span><span class="mu" id="ghL2"></span></h4>'+
+        '<div class="row"><label class="mu" style="font-size:10px;flex:1">HOST <input class="in" id="ghHost" value="'+esc(GH.host)+'"></label><label class="mu" style="font-size:10px;width:90px">PORT <input class="in" id="ghPort" value="'+esc(GH.port)+'"></label></div>'+
+        '<label class="mu" style="font-size:10px">TOKEN <input class="in" id="ghTok" value="'+esc(GH.token)+'" placeholder="run: nexus token"></label>'+
+        '<div class="row" style="margin-top:9px"><button class="btn pri" id="ghConn">SAVE &amp; CONNECT</button></div></div>'+
+        '<div class="card"><h4><span>START GHOST (TERMUX)</span></h4><ol class="setup">'+
+        '<li>One-time install (also sets up auto-start):<pre data-copy>curl -fsSL https://raw.githubusercontent.com/Lotusborn19/nexus-grid/main/install.sh | bash</pre></li>'+
+        '<li>Start everything:<pre data-copy>nexus start</pre></li>'+
+        '<li>Print your token and paste it above:<pre data-copy>nexus token</pre></li></ol>'+
+        '<div class="note">GHOST listens on 127.0.0.1 only. Tap a code block to copy it.</div></div>';
+      bindCopies(body);
+      $('#ghConn',body).onclick=function(){GH.host=$('#ghHost',body).value.trim()||'127.0.0.1';GH.port=$('#ghPort',body).value.trim()||'8790';GH.token=$('#ghTok',body).value.trim();ghSave();
+        refresh().then(function(){$('#ghL2',body).textContent=GH.online?'connected ✓':'not answering';toast(GH.online?'GHOST online':'GHOST not answering - is it running?');if(GH.online)show('chat')})};
+    }
+   };
+   refresh();show(GH.token?'chat':'link');
+ }};
+APP_ORDER.splice(Math.max(0,APP_ORDER.indexOf('bridge')),0,'ghost');
+
+
+
+/* ===== p19 ===== */
+
+/* ================= TOOLS: full pages that ship with CTRLZERO NEXUS (tools/, g1/) ================= */
+ICONS.radar='<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.4"/><path d="M12 12l5.6-5.6"/><circle cx="15.6" cy="9.4" r="1" fill="currentColor" stroke="none"/>';
+ICONS.cam='<path d="M3.5 8h3l1.6-2.5h7.8L17.5 8h3v11h-17z"/><circle cx="12" cy="13.2" r="3.4"/>';
+ICONS.glasses='<circle cx="6.8" cy="13.5" r="3.6"/><circle cx="17.2" cy="13.5" r="3.6"/><path d="M10.4 13.2c1-.8 2.2-.8 3.2 0M3.2 12.5 2 9M20.8 12.5 22 9"/>';
+function toolApp(o){return {name:o.name,icon:ic(o.icon),cat:'Tools',w:520,h:560,render:function(b){
+  b.innerHTML='<h3 class="h">'+esc(o.name.toUpperCase())+'</h3><div class="sub">'+esc(o.sub)+'</div>'+
+   '<div class="card"><h4><span>WHAT IT DOES</span></h4><div class="mu" style="font-size:11px;line-height:1.7">'+o.what+'</div></div>'+
+   '<div class="card"><h4><span>NEEDS</span></h4><ol class="setup">'+o.needs.map(function(n){return '<li>'+n+'</li>'}).join('')+'</ol></div>'+
+   '<div class="row" style="margin-top:6px">'+o.links.map(function(l,i){return '<a class="btn'+(i?'':' pri')+'" href="'+l[1]+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'}).join('')+'</div>';
+  bindCopies(b);}}}
+APPS.radar=toolApp({name:'Radar',icon:'radar',sub:'pump.fun launch scanner · live chain data · read-only',
+  what:'Watches new pump.fun token launches through the PumpPortal live feed and scores each one on holder risk: fresh wallets, wallets that move together (clusters), and how far the price would drop if the risky holders sold. Chain data comes from a Solana RPC; prices from DexScreener and CoinGecko. An outcome log shows how past scores held up. It reads public data only and never trades.',
+  needs:['Internet.','Optional but much faster: a free Solana RPC URL (Helius, QuickNode or Alchemy), pasted in its Settings.'],links:[['OPEN RADAR','tools/radar.html']]});
+APPS.objcam=toolApp({name:'Object Cam',icon:'cam',sub:'real-time object detection in your browser',
+  what:'Points your camera at the world and boxes what it sees (80 everyday object types) with a confidence score. The model (COCO-SSD on TensorFlow.js) runs on your phone; no video leaves the device.',
+  needs:['Allow camera access when asked.','Internet the first time, to download the model (a few MB).'],links:[['OPEN OBJECT CAM','tools/objectcam.html']]});
+APPS.g1deck=toolApp({name:'G1 Deck',icon:'glasses',sub:'your Termux terminal on Even G1 glasses',
+  what:'Runs shell commands on your phone and streams the output to the lenses. Tap the left arm to scroll back, the right arm to scroll forward, double tap to hide the text. Safe mode blocks rm -rf, mkfs, fork bombs and similar.',
+  needs:['Even G1 glasses paired with nothing else, and Chrome on Android (it uses Web Bluetooth).','The deck engine running in Termux (Node.js):<pre data-copy>nexus g1</pre>','The engine token: it is in ~/nexus-grid/g1/deckd.config.json (nexus g1 creates it).'],
+  links:[['OPEN G1 DECK','g1/g1-deck.html'],['LINK TEST','g1/g1-test.html']]});
+ICONS.byte='<rect x="6" y="5" width="12" height="10" rx="2.5"/><circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="10" r="1.1" fill="currentColor" stroke="none"/><path d="M12 2.5V5M9 15l-1.5 5M15 15l1.5 5M6 10H4M18 10h2"/>';
+APPS.byte=toolApp({name:'BYTE',icon:'byte',sub:'a small robot that lives on your screen',
+  what:'A retro robot pet that walks, climbs, sleeps and talks. It can set real alarms and timers. Pick GHOST as its brain in its ⚙ settings and it shares GHOST\'s memory, tools and approvals; or give it a Claude key or a local Ollama model.',
+  needs:['For the GHOST brain: GHOST running (nexus start) and your token (nexus token).','The floating-over-apps version is an Android app in byte/ (build it with GitHub Actions). Some phones block installing apps from outside the Play Store; the web version works everywhere.'],
+  links:[['OPEN BYTE','tools/byte.html']]});
+APP_ORDER.push('byte','radar','objcam','g1deck');
 
 
 
@@ -3196,7 +3397,7 @@ APPS.settings={name:'Config',icon:'⚙️',cat:'You',w:420,h:520,
        '</div></div>'+
      '<div class="card" id="cfInstall"></div>'+
      '<div class="card"><h4><span>DATA</span></h4><div class="col"><button class="btn sm" id="cfBackup" type="button">export my data (.json)</button><button class="btn sm ghost" id="cfImport" type="button">import data</button><button class="btn warn sm" id="cfReset" type="button">reset everything</button></div></div>'+
-     '<div class="card"><h4><span>ABOUT</span></h4><div class="mu" style="font-size:11px;line-height:1.7">NEXUS // GRID v6.0 — a hacker social OS, academy, sandbox &amp; market in one page. Built by @'+esc(ME.handle)+'. '+(CAP.db?'<span class="ok">GRID online.</span>':'Running local. Publish to go live.')+'</div></div></div>';
+     '<div class="card"><h4><span>ABOUT</span></h4><div class="mu" style="font-size:11px;line-height:1.7">CTRLZERO NEXUS v8.0 — a hacker social OS, academy, sandbox &amp; market in one page. Built by @'+esc(ME.handle)+'. '+(CAP.db?'<span class="ok">GRID online.</span>':'Running local. Publish to go live.')+'</div></div></div>';
    var tr=$('#themes',b);if(tr)Object.keys(THEMES).forEach(function(id){var t=THEMES[id];var bn=el('button','themechip'+(ME.theme===id?' on':''));bn.type='button';bn.innerHTML='<span class="swatch" style="background:'+t.accent+'"></span>'+t.name;bn.onclick=function(){applyTheme(id);$$('#themes .themechip',b).forEach(function(x){x.classList.remove('on')});bn.classList.add('on');APPS.settings.render(b)};tr.appendChild(bn)});
    var acc=['#00ff7b','#19e0ff','#b48cff','#ffb000','#ff4466','#7dff2e'];var ab=$('#accents',b);
    acc.forEach(function(c){var bn=el('button','');bn.type='button';bn.style.cssText='width:30px;height:30px;border-radius:50%;border:2px solid '+(ME.color===c?'#fff':'transparent')+';background:'+c+';cursor:pointer';bn.setAttribute('aria-label','accent '+c);bn.onclick=function(){applyAccent(c);toast('accent updated');APPS.settings.render(b)};ab.appendChild(bn)});

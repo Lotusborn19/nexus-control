@@ -1,7 +1,7 @@
 <script>
 /* ================= GLASS BRAIN: a neural network with nothing hidden =================
    2 inputs -> 8 tanh -> 8 tanh -> 1 sigmoid. Full-batch backprop with momentum.
-   Everything it "knows" is the W/B numbers below. MIT, part of NEXUS // GRID. */
+   Everything it "knows" is the W/B numbers below. MIT, part of CTRLZERO NEXUS. */
 var GB={L:[2,8,8,1],W:null,B:null,vW:null,vB:null,pts:[],probe:{x:.3,y:-.2},steps:0,loss:[],last:null,lr:.3};
 function gbInit(){
   var L=GB.L;GB.W=[];GB.B=[];GB.vW=[];GB.vB=[];
@@ -45,7 +45,8 @@ function gbPreset(name){
   GB.pts=P;GB.loss=[];
 }
 
-APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
+ICONS.glass='<circle cx="5" cy="7" r="1.8"/><circle cx="5" cy="17" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="12" r="1.8"/><path d="M6.7 7.6l3.6 3.6M6.7 16.4l3.6-3.6M6.6 6.4l3.7-1M6.6 17.6l3.7 1M13.7 5.8l3.8 5M13.8 12h3.4M13.7 18.2l3.8-5"/>';
+APPS.brain={name:'Glass Brain',icon:ic('glass'),cat:'Learn',w:640,h:720,
  render:function(b){
    if(!GB.W){gbInit();gbPreset('circle')}
    var mode=1,run=true,sel=null,view='see',calm=matchMedia('(prefers-reduced-motion: reduce)').matches,pulses=[],frame=0,DPR=Math.min(2,devicePixelRatio||1);
@@ -62,7 +63,7 @@ APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
      '@media(max-width:480px){.gb .stats{grid-template-columns:repeat(2,1fr)}}'+
      '</style><div class="gb">'+
      '<h3 class="h">GLASS BRAIN</h3><div class="sub">a real neural network, fully exposed · every neuron, weight and calculation is on screen</div>'+
-     '<div class="row" id="gbTabs" style="margin-bottom:10px"><button class="tab on" data-v="see">OBSERVE</button><button class="tab" data-v="think">THOUGHTS</button><button class="tab" data-v="src">SOURCE</button></div>'+
+     '<div class="row" id="gbTabs" style="margin-bottom:10px"><button class="tab on" data-v="see">OBSERVE</button><button class="tab" data-v="think">THOUGHTS</button><button class="tab" data-v="src">SOURCE</button><button class="tab" data-v="ghost">GHOST</button></div>'+
      '<div id="gbSee">'+
        '<div class="row" style="margin-bottom:8px"><button class="btn sm pri" id="gbA">+ GREEN</button><button class="btn sm" id="gbB" style="color:var(--red)">+ RED</button><button class="btn sm" id="gbP">PROBE</button>'+
        '<span class="mu" style="font-size:10px;margin-left:auto">tap the field</span></div>'+
@@ -76,6 +77,7 @@ APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
        '<div class="card" id="gbCell">tap a neuron to inspect its weights</div>'+
      '</div>'+
      '<div id="gbThink" style="display:none"><div class="sub">the exact math it runs for the probe point. move the probe on OBSERVE and this rewrites itself.</div><div id="gbTh"></div></div>'+
+     '<div id="gbGh" style="display:none"><div class="sub">GHOST\'s real decision trace for each message: what it recalled, what it sent the model, what came back, which tool ran. Cloud models don\'t expose their weights, so this is the honest view of GHOST\'s thinking.</div><div id="gbGhOut"></div></div>'+
      '<div id="gbSrc" style="display:none"><div class="sub">the brain\'s complete code, read live from the running app. MIT licensed.</div><pre id="gbCode"></pre></div>'+
      '</div>';
    var W=$('#gbWorld',b),N=$('#gbNet',b),LC=$('#gbLoss',b),wx=W.getContext('2d'),nx=N.getContext('2d'),lx=LC.getContext('2d');
@@ -137,6 +139,20 @@ APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
      h+='<div class="verdict" style="color:'+(g?'var(--green)':'var(--red)')+';border-color:currentColor">VERDICT: '+(g?'GREEN':'RED')+' · '+((g?o:1-o)*100).toFixed(1)+'% confidence</div><div class="sub" style="margin-top:8px">'+gbParams()+' numbers doing multiply-and-add. nothing else is in here.</div>';
      $('#gbTh',b).innerHTML=h;
    }
+   function ghostView(){
+     var out=$('#gbGhOut',b),T=(typeof GH!=='undefined'&&GH.traces)||[];
+     if(!T.length){out.innerHTML='<div class="card">No GHOST messages yet. Open the GHOST app and talk to it; each reply\'s trace shows up here.</div>';return}
+     var h='';T.slice().reverse().slice(0,8).forEach(function(t){
+       var row=function(k,v,c){return '<div class="eq"><span style="color:var(--'+(c||'mute')+')">'+k+'</span> '+esc(String(v))+'</div>'};
+       h+='<div class="card"><h4>&gt; '+esc(new Date(t.t*1000).toLocaleTimeString())+' · '+esc(t.provider)+' / '+esc(t.model)+' · '+t.ms+' ms</h4>'+
+         row('HEARD   ',t.heard,'cyan')+
+         ((t.memories&&t.memories.length)?row('RECALL  ',t.memories.join(' | ')):'')+
+         (t.prompt_chars?row('PROMPT  ',t.prompt_chars+' chars sent'):'')+
+         (t.steps||[]).map(function(x){return row('STEP    ',x)}).join('')+
+         (t.tool?row('TOOL    ',t.tool.name+' '+JSON.stringify(t.tool.args||{}),'amber'):'')+
+         row('SAID    ',t.said,'green')+'</div>'});
+     out.innerHTML=h;
+   }
    function all(){if(view==='see'){drawWorld();drawNet();drawLoss();stats()}else if(view==='think')think()}
    function setMode(m){mode=m;[['#gbA',1],['#gbB',0],['#gbP',2]].forEach(function(x){$(x[0],b).classList.toggle('pri',x[1]===m)})}
    $('#gbA',b).onclick=function(){setMode(1)};$('#gbB',b).onclick=function(){setMode(0)};$('#gbP',b).onclick=function(){setMode(2)};
@@ -150,8 +166,8 @@ APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
    $('#gbWipe',b).onclick=function(){gbInit();all()};
    $('#gbLr',b).oninput=function(){GB.lr=+this.value;$('#gbLrV',b).textContent=GB.lr.toFixed(2)};
    $$('#gbTabs .tab',b).forEach(function(t){t.onclick=function(){view=t.dataset.v;$$('#gbTabs .tab',b).forEach(function(x){x.classList.toggle('on',x===t)});
-     $('#gbSee',b).style.display=view==='see'?'':'none';$('#gbThink',b).style.display=view==='think'?'':'none';$('#gbSrc',b).style.display=view==='src'?'':'none';all()}});
-   $('#gbCode',b).textContent=['/* GLASS BRAIN · MIT · NEXUS // GRID */','var GB = '+JSON.stringify({L:GB.L,lr:GB.lr})+';',gbInit,gbForward,gbTrain,gbParams,gbPreset].map(String).join('\n\n');
+     $('#gbSee',b).style.display=view==='see'?'':'none';$('#gbThink',b).style.display=view==='think'?'':'none';$('#gbSrc',b).style.display=view==='src'?'':'none';$('#gbGh',b).style.display=view==='ghost'?'':'none';if(view==='ghost')ghostView();all()}});
+   $('#gbCode',b).textContent=['/* GLASS BRAIN · MIT · CTRLZERO NEXUS */','var GB = '+JSON.stringify({L:GB.L,lr:GB.lr})+';',gbInit,gbForward,gbTrain,gbParams,gbPreset].map(String).join('\n\n');
    (function loop(){
      if(!W.isConnected)return;
      if(run&&GB.pts.length){for(var k=0;k<5;k++)GB.last=gbTrain();if(frame%2===0){GB.loss.push(GB.last.loss);if(GB.loss.length>300)GB.loss.shift()}

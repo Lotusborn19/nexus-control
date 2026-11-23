@@ -1,6 +1,6 @@
-# NEXUS // GRID
+# CTRLZERO NEXUS // AI Interface
 
-**Turn your Android phone into a hacker workstation, and learn to use it.**
+**An AI interface for your Android phone: an agent that knows you, a real workstation, and a place to learn.** (Formerly NEXUS // GRID.)
 
 Free, open source, no ads, no accounts, no tracking. One HTML page that runs in any browser, installs to your home screen, and works offline. Nothing in it is simulated to look busy: if a screen is empty, it is because nobody has used it yet.
 
@@ -18,11 +18,37 @@ Free, open source, no ads, no accounts, no tracking. One HTML page that runs in 
 | **Sandbox** | A practice shell with missions and flags, plus a four-stage story operation. It is a training jail: it never touches a real system. |
 | **Algo Lab** | Six sorting algorithms running step by step, with compare counts, Big-O and code. |
 | **Glass Brain** | A real neural network you can watch learn: every neuron, weight and calculation on screen, plus its own source. |
+| **GHOST** | Your AI agent. Chat, switch its brain, approve its actions, edit what it remembers. |
+| **Radar** | Scans new pump.fun launches and scores holder risk from live chain data. Read-only. |
+| **Object Cam** | Real-time object detection with your camera, running on the phone. |
+| **BYTE** | A small robot pet that walks around the screen; can use GHOST as its brain. |
+| **G1 Deck** | Your Termux terminal on Even G1 glasses. |
 | **Arcade** | Five small drills: trivia, a logic breach game, timing, memory, and binary. |
 | **Shell, Control, System, Automation** | A real shell, device controls, process and file views, and scheduled jobs on **your own phone**, through the Termux bridge below. |
 | **ORACLE** | A companion that runs on **your own** local model (Ollama). With no model connected it says so. It can open apps, switch themes, and drive a hobby robot. |
 | **Blueprints** | Build guides from breadboard to a servo robot. |
 | **Community** | Feed, crews, ideas board. These are local-only until a shared backend exists, and the app tells you that. |
+
+## Install on your phone (Termux)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Lotusborn19/nexus-grid/main/install.sh | bash
+nexus start
+```
+
+That installs the `nexus` command and turns on auto-start (needs the **Termux:Boot** app from F-Droid, opened once). See **[START-GUIDE.md](START-GUIDE.md)** for starting it again after you turn it off.
+
+## GHOST: the AI agent
+
+`ghost/` is a Python server (standard library only) that runs in Termux on `127.0.0.1:8790`.
+
+- **Switchable brain:** Gemini, Claude, OpenAI, OpenRouter, Ollama or any OpenAI-style server. Change it in the GHOST app.
+- **Memory:** remembers what you tell it (`~/.ghost/memory.json`). Say "remember that…" or "forget…", or manage it in the app.
+- **Tools with permission tiers:** looking things up runs immediately; alarms and timers run and are logged; texts, calls and deletes **wait for your OK**. Banking, payment, crypto and health apps are refused outright.
+- **Life:** sleeps at night, knows your shifts, thinks of ideas while you're out, sends one check-in notification a day.
+- **Games** with the rules in code: tic-tac-toe, connect 4, nim, 20 questions, chess (`pip install chess`).
+- **See its thinking:** every reply has a trace (what it recalled, what it sent, which tool ran). Glass Brain's GHOST tab shows them all.
+- `python ghost/ghost.py selftest` runs 23 checks offline with no API key.
 
 ## Install it as an app
 

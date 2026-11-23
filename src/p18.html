@@ -1,0 +1,151 @@
+<script>
+/* ================= GHOST: your AI agent, running in Termux (ghost/ghost.py) =================
+   Talks to the GHOST server on 127.0.0.1:8790 with your token. Nothing here is simulated:
+   no server = the app says so. Traces are shared with Glass Brain's GHOST tab. */
+var GH=LS.j('grid:ghost',{host:'127.0.0.1',port:'8790',token:''});
+GH.traces=[];GH.online=false;GH.status=null;
+function ghSave(){LS.sj('grid:ghost',{host:GH.host,port:GH.port,token:GH.token})}
+function ghCall(path,body){
+  var url='http://'+GH.host+':'+GH.port+path;
+  return fetch(url,{method:body?'POST':'GET',headers:{'X-Ghost-Token':GH.token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})},
+          function(){throw new Error('GHOST is not answering at '+GH.host+':'+GH.port+'. In Termux run: nexus start')});
+}
+function ghPing(){return ghCall('/status').then(function(s){GH.online=true;GH.status=s;return s},function(e){GH.online=false;GH.status=null;throw e})}
+
+ICONS.ghost='<path d="M5.5 20.5V10a6.5 6.5 0 0 1 13 0v10.5l-2.2-1.6-2.1 1.6-2.2-1.6-2.2 1.6-2.1-1.6z"/><circle cx="9.6" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.4" cy="10.5" r="1.1" fill="currentColor" stroke="none"/>';
+APPS.ghost={name:'GHOST',icon:ic('ghost'),cat:'Device',w:640,h:720,
+ render:function(b){
+   var tab='chat',busy=false;
+   b.innerHTML='<style>'+
+     '.gh .log{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;padding:4px 2px 8px}'+
+     '.gh .me,.gh .it{max-width:88%;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}'+
+     '.gh .me{align-self:flex-end;background:var(--deep);border:1px solid var(--hair)}'+
+     '.gh .it{align-self:flex-start;background:var(--ink);border:1px solid var(--edge);color:var(--text)}'+
+     '.gh .it.err{border-color:var(--red);color:var(--red)}'+
+     '.gh .tr{margin-top:6px;font-size:10px;color:var(--mute);cursor:pointer}.gh .tr:hover{color:var(--cyan)}'+
+     '.gh .trbox{margin-top:6px;border-top:1px dashed var(--hair);padding-top:6px;font:10px/1.6 var(--mono);color:var(--green-soft);white-space:pre-wrap}'+
+     '.gh .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}'+
+     '.gh .hud div{border:1px solid var(--hair);background:var(--ink);border-radius:6px;padding:6px 8px;min-width:0}'+
+     '.gh .hud span{display:block;font-size:9px;letter-spacing:1px;color:var(--mute)}.gh .hud b{font:700 12px var(--mono);color:var(--green);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}'+
+     '.gh .item{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--hair);padding:7px 0;font-size:11px}.gh .item>span{flex:1;min-width:0;word-break:break-word}'+
+     '@media(max-width:480px){.gh .hud{grid-template-columns:repeat(2,1fr)}}'+
+     '</style><div class="gh">'+
+     '<h3 class="h">GHOST</h3><div class="sub">your AI agent, living in Termux · switchable brain · tools with permission tiers · remembers you</div>'+
+     '<div class="hud"><div><span>LINK</span><b id="ghLink">—</b></div><div><span>BRAIN</span><b id="ghBrain">—</b></div><div><span>STATE</span><b id="ghLife">—</b></div><div><span>WAITING</span><b id="ghWait">—</b></div></div>'+
+     '<div class="row" id="ghTabs" style="margin-bottom:10px"><button class="tab on" data-t="chat">CHAT</button><button class="tab" data-t="brain">BRAIN</button><button class="tab" data-t="ok">APPROVALS</button><button class="tab" data-t="mem">MEMORY</button><button class="tab" data-t="link">LINK</button></div>'+
+     '<div id="ghBody"></div></div>';
+   var body=$('#ghBody',b);
+   function hud(){
+     var s=GH.status;
+     $('#ghLink',b).textContent=GH.online?'ONLINE':'OFFLINE';$('#ghLink',b).style.color=GH.online?'var(--green)':'var(--red)';
+     $('#ghBrain',b).textContent=s?(s.configured?s.provider+' · '+s.model:'no key yet'):'—';
+     $('#ghLife',b).textContent=s?(s.life.asleep?'asleep':s.life.mood):'—';
+     $('#ghWait',b).textContent=s?s.approvals_waiting:'—';
+   }
+   function refresh(){return ghPing().then(hud,function(){hud()})}
+   function show(t){tab=t;$$('#ghTabs .tab',b).forEach(function(x){x.classList.toggle('on',x.dataset.t===t)});VIEWS[t]()}
+   $$('#ghTabs .tab',b).forEach(function(x){x.onclick=function(){show(x.dataset.t)}});
+
+   function traceText(tr){
+     var o=['brain    '+tr.provider+' / '+tr.model,'time     '+tr.ms+' ms'];
+     if(tr.prompt_chars)o.push('prompt   '+tr.prompt_chars+' chars');
+     (tr.steps||[]).forEach(function(s){o.push('step     '+s)});
+     if(tr.memories&&tr.memories.length)o.push('recalled '+tr.memories.join(' | '));
+     if(tr.raw)o.push('raw      '+tr.raw.slice(0,600));
+     return o.join('\n');
+   }
+   function bubble(log,cls,text,tr){
+     var d=el('div',cls);d.textContent=text;
+     if(tr){var t=el('div','tr','▸ show what it did');var box=null;
+       t.onclick=function(){if(box){box.remove();box=null;t.textContent='▸ show what it did';return}box=el('div','trbox');box.textContent=traceText(tr);d.appendChild(box);t.textContent='▾ hide'};d.appendChild(t)}
+     log.appendChild(d);log.scrollTop=log.scrollHeight;return d;
+   }
+   var VIEWS={
+    chat:function(){
+      body.innerHTML='<div class="log" id="ghLog"></div><div class="row" style="margin-top:8px"><input class="in" id="ghIn" placeholder="talk to GHOST…" style="flex:1" autocomplete="off"><button class="btn pri" id="ghGo">SEND</button></div>'+
+        '<div class="sub" style="margin-top:6px">try: “what\'s my battery?” · “set a timer for 10 minutes” · “play connect4” · “remember that I work Tue/Thu/Sat”</div>';
+      var log=$('#ghLog',body),inp=$('#ghIn',body);
+      (GH.history||[]).forEach(function(h){bubble(log,h.c,h.t,h.tr)});
+      if(!GH.token)bubble(log,'it err','No token yet. Open LINK to connect GHOST.');
+      function send(){
+        var t=inp.value.trim();if(!t||busy)return;inp.value='';busy=true;
+        GH.history=(GH.history||[]).concat([{c:'me',t:t}]).slice(-40);bubble(log,'me',t);
+        var wait=bubble(log,'it','…');
+        ghCall('/chat',{text:t}).then(function(r){
+          wait.remove();var tr=r.trace;GH.traces=GH.traces.concat([tr]).slice(-30);
+          GH.history=GH.history.concat([{c:'it',t:r.reply,tr:tr}]).slice(-40);bubble(log,'it',r.reply,tr);
+          if(r.milestone)toast(r.milestone);refresh();
+        },function(e){wait.remove();bubble(log,'it err',e.message)}).then(function(){busy=false});
+      }
+      $('#ghGo',body).onclick=send;inp.onkeydown=function(e){if(e.key==='Enter')send()};inp.focus();
+    },
+    brain:function(){
+      body.innerHTML='<div class="card"><h4><span>BRAIN</span><span class="mu" id="ghBState"></span></h4>'+
+        '<label class="mu" style="font-size:10px">PROVIDER <select class="in" id="ghProv"></select></label>'+
+        '<label class="mu" style="font-size:10px">MODEL <input class="in" id="ghModel"></label>'+
+        '<label class="mu" style="font-size:10px">ADDRESS (leave as-is unless you run your own server) <input class="in" id="ghUrl"></label>'+
+        '<label class="mu" style="font-size:10px">API KEY <input class="in" id="ghKey" type="password" autocomplete="off"></label>'+
+        '<label class="mu" style="font-size:10px">DAILY CHECK-IN HOUR (0-23, -1 = off) <input class="in" id="ghHour" type="number" min="-1" max="23"></label>'+
+        '<label class="mu" style="font-size:11px;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="ghDry"> dry run: tools only log what they would do</label>'+
+        '<div class="row" style="margin-top:10px"><button class="btn pri" id="ghSave">SAVE</button><button class="btn" id="ghTest">TEST BRAIN</button><span class="mu" id="ghMsg" style="font-size:11px"></span></div></div>'+
+        '<div class="note">Keys stay in ~/.ghost/settings.json on your phone (only you can read it) and are never sent back to this page. Free key: aistudio.google.com (Gemini). On Gemini\'s free tier Google may use your chats for training.</div>';
+      var msg=$('#ghMsg',body);
+      ghCall('/settings').then(function(s){
+        var sel=$('#ghProv',body);s.providers.forEach(function(p){var o=el('option','',p);o.value=p;sel.appendChild(o)});
+        sel.value=s.provider;$('#ghModel',body).value=s.model;$('#ghUrl',body).value=s.base_url;$('#ghHour',body).value=s.checkin_hour;$('#ghDry',body).checked=!!s.dry_run;
+        function keyHint(){$('#ghKey',body).placeholder=s.keys_set.indexOf(sel.value)>=0?'saved · type a new one to replace, - to remove':(sel.value==='ollama'?'not needed for ollama':'paste your key')}
+        keyHint();
+        sel.onchange=function(){ghCall('/settings',{provider:sel.value}).then(function(n){s=n;$('#ghModel',body).value=n.model;$('#ghUrl',body).value=n.base_url;keyHint();refresh()})};
+        $('#ghBState',body).textContent=s.keys_set.length?'keys: '+s.keys_set.join(', '):'no keys saved';
+      },function(e){msg.textContent=e.message;msg.style.color='var(--red)'});
+      $('#ghSave',body).onclick=function(){
+        var p=$('#ghProv',body).value,ch={model:$('#ghModel',body).value.trim(),base_url:$('#ghUrl',body).value.trim(),checkin_hour:parseInt($('#ghHour',body).value,10),dry_run:$('#ghDry',body).checked},k=$('#ghKey',body).value.trim();
+        if(isNaN(ch.checkin_hour))ch.checkin_hour=9;if(k){ch.keys={};ch.keys[p]=k}
+        ghCall('/settings',ch).then(function(){msg.textContent='saved';msg.style.color='var(--green)';$('#ghKey',body).value='';refresh();VIEWS.brain()},function(e){msg.textContent=e.message;msg.style.color='var(--red)'});
+      };
+      $('#ghTest',body).onclick=function(){msg.textContent='asking…';msg.style.color='var(--mute)';
+        ghCall('/test',{}).then(function(r){msg.textContent='brain says: '+r.reply;msg.style.color='var(--green)'},function(e){msg.textContent=e.message;msg.style.color='var(--red)'})};
+    },
+    ok:function(){
+      body.innerHTML='<div class="card"><h4><span>WAITING FOR YOUR OK</span></h4><div id="ghQ" class="mu" style="font-size:11px">loading…</div></div>'+
+        '<div class="card"><h4><span>WHAT IT DID (AUDIT LOG)</span></h4><div id="ghA" class="mu" style="font-size:11px">loading…</div></div>'+
+        '<div class="note">Texts, calls and deletes always wait here. Banking, payment, crypto and health apps are refused outright. Waiting items expire after 15 minutes.</div>';
+      function load(){
+        ghCall('/queue').then(function(r){var q=$('#ghQ',body);q.innerHTML='';if(!r.queue.length){q.textContent='nothing waiting';return}
+          r.queue.forEach(function(it){var row=el('div','item');row.appendChild(el('span','',esc(it.summary)));
+            var y=el('button','btn sm pri','ALLOW'),n=el('button','btn sm warn','DENY');
+            y.onclick=function(){ghCall('/confirm',{id:it.id}).then(function(x){toast(x.status==='ok'?'done':x.result);load();refresh()})};
+            n.onclick=function(){ghCall('/deny',{id:it.id}).then(function(){load();refresh()})};row.appendChild(y);row.appendChild(n);q.appendChild(row)})},function(e){$('#ghQ',body).textContent=e.message});
+        ghCall('/audit').then(function(r){var a=$('#ghA',body);a.innerHTML='';if(!r.audit.length){a.textContent='no actions yet';return}
+          r.audit.slice(0,25).forEach(function(x){var row=el('div','item');row.appendChild(el('span','','<b style="color:'+(x.outcome==='ok'||x.outcome==='confirmed'?'var(--green)':x.outcome==='pending'?'var(--amber)':'var(--red)')+'">'+esc(x.outcome)+'</b> '+esc(x.tool)+' <span class="mu">'+esc(String(x.result||'').slice(0,90))+'</span>'));a.appendChild(row)})},function(){});
+      }
+      load();
+    },
+    mem:function(){
+      body.innerHTML='<div class="row" style="margin-bottom:8px"><input class="in" id="ghFact" placeholder="something GHOST should know about you" style="flex:1"><button class="btn pri" id="ghAdd">SAVE</button></div><div id="ghM" class="mu" style="font-size:11px">loading…</div>';
+      function load(){ghCall('/memory').then(function(r){var m=$('#ghM',body);m.innerHTML='<div class="sub">'+r.stats.facts+' facts · '+r.stats.exchanges+' exchanges · '+r.stats.vocabulary+' words heard</div>';
+        if(!r.facts.length)m.appendChild(el('div','','nothing saved yet. Tell GHOST about yourself, or add a fact above.'));
+        r.facts.forEach(function(f){var row=el('div','item');row.appendChild(el('span','',esc(f.content)));var d=el('button','btn sm ghost','forget');d.onclick=function(){ghCall('/memory/delete',{id:f.id}).then(load)};row.appendChild(d);m.appendChild(row)})},function(e){$('#ghM',body).textContent=e.message})}
+      $('#ghAdd',body).onclick=function(){var t=$('#ghFact',body).value.trim();if(!t)return;ghCall('/memory/add',{text:t}).then(function(){$('#ghFact',body).value='';load()})};
+      load();
+    },
+    link:function(){
+      body.innerHTML='<div class="card"><h4><span>CONNECTION</span><span class="mu" id="ghL2"></span></h4>'+
+        '<div class="row"><label class="mu" style="font-size:10px;flex:1">HOST <input class="in" id="ghHost" value="'+esc(GH.host)+'"></label><label class="mu" style="font-size:10px;width:90px">PORT <input class="in" id="ghPort" value="'+esc(GH.port)+'"></label></div>'+
+        '<label class="mu" style="font-size:10px">TOKEN <input class="in" id="ghTok" value="'+esc(GH.token)+'" placeholder="run: nexus token"></label>'+
+        '<div class="row" style="margin-top:9px"><button class="btn pri" id="ghConn">SAVE &amp; CONNECT</button></div></div>'+
+        '<div class="card"><h4><span>START GHOST (TERMUX)</span></h4><ol class="setup">'+
+        '<li>One-time install (also sets up auto-start):<pre data-copy>curl -fsSL https://raw.githubusercontent.com/Lotusborn19/nexus-grid/main/install.sh | bash</pre></li>'+
+        '<li>Start everything:<pre data-copy>nexus start</pre></li>'+
+        '<li>Print your token and paste it above:<pre data-copy>nexus token</pre></li></ol>'+
+        '<div class="note">GHOST listens on 127.0.0.1 only. Tap a code block to copy it.</div></div>';
+      bindCopies(body);
+      $('#ghConn',body).onclick=function(){GH.host=$('#ghHost',body).value.trim()||'127.0.0.1';GH.port=$('#ghPort',body).value.trim()||'8790';GH.token=$('#ghTok',body).value.trim();ghSave();
+        refresh().then(function(){$('#ghL2',body).textContent=GH.online?'connected ✓':'not answering';toast(GH.online?'GHOST online':'GHOST not answering - is it running?');if(GH.online)show('chat')})};
+    }
+   };
+   refresh();show(GH.token?'chat':'link');
+ }};
+APP_ORDER.splice(Math.max(0,APP_ORDER.indexOf('bridge')),0,'ghost');
+</script>

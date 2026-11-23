@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BYTE · Screen Pet</title>
+<style>
+:root{--g:#00ff88;--g2:#00b862;--bg:#05080a;--panel:#0c1316;--txt:#d8ffe9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;touch-action:none;-webkit-user-select:none;user-select:none}
+body.overlay{background:transparent}
+body.overlay #hud,body.overlay #ground,body.overlay #ball{display:none!important}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;padding:8px;z-index:20;background:linear-gradient(#05080aee,#05080a00)}
+#hud input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--g2);color:var(--txt);padding:10px;border-radius:10px;font:inherit;-webkit-user-select:text;user-select:text}
+button{background:var(--panel);border:1px solid var(--g2);color:var(--g);border-radius:10px;padding:0 10px;font:inherit;min-width:42px;min-height:42px;cursor:pointer}
+button:active{background:#0f2a1e}
+#pet{position:absolute;left:0;top:0;width:68px;height:85px;z-index:5;cursor:grab;will-change:transform}
+#pet svg{width:100%;height:100%;overflow:visible;transition:transform .15s}
+#pet.left svg{transform:scaleX(-1)}
+#pet.climbL svg{transform:translateX(9px) rotate(90deg)}
+#pet.climbR svg{transform:translateX(-9px) rotate(-90deg)}
+#pet.ceil svg{transform:scaleY(-1)}
+#pet.ceil.left svg{transform:scale(-1,-1)}
+.leg,.arm,.eyesOpen,.mouth,.bodyAll{transform-box:fill-box}
+.leg,.arm{transform-origin:50% 8%;transition:transform .2s}
+.eyesOpen,.mouth{transform-origin:center}
+.bodyAll{transform-origin:50% 100%}
+#pet:is(.walk,.play,.climbL,.climbR,.ceil) .legL{animation:swing .4s infinite alternate}
+#pet:is(.walk,.play,.climbL,.climbR,.ceil) .legR{animation:swing .4s infinite alternate-reverse}
+#pet:is(.walk,.play,.climbL,.climbR,.ceil) .armL{animation:swing .4s infinite alternate-reverse}
+#pet:is(.walk,.play,.climbL,.climbR,.ceil) .armR{animation:swing .4s infinite alternate}
+#pet.play .leg,#pet.play .arm{animation-duration:.22s}
+#pet:is(.climbL,.climbR,.ceil) .leg,#pet:is(.climbL,.climbR,.ceil) .arm{animation-duration:.55s}
+@keyframes swing{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+#pet.idle .bodyAll,#pet.sleep .bodyAll{animation:breathe 2.4s ease-in-out infinite}
+#pet.sleep .bodyAll{animation-duration:4s}
+@keyframes breathe{50%{transform:translateY(1.5px) scaleY(.98)}}
+#pet.sleep svg{rotate:-4deg}
+#pet.sit .bodyAll{transform:translateY(9px)}
+#pet.sit .leg{transform:rotate(-80deg)}
+#pet.sit .armL{transform:rotate(-15deg)}#pet.sit .armR{transform:rotate(15deg)}
+#pet.wave .armR{animation:waveR .35s infinite alternate}
+@keyframes waveR{from{transform:rotate(-150deg)}to{transform:rotate(-110deg)}}
+@keyframes waveL{from{transform:rotate(150deg)}to{transform:rotate(110deg)}}
+#pet.dance .bodyAll{animation:bounce .3s infinite alternate}
+@keyframes bounce{to{transform:translateY(-5px) rotate(4deg)}}
+#pet.dance .armL{animation:waveL .3s infinite alternate}
+#pet.dance .armR{animation:waveR .3s infinite alternate-reverse}
+#pet.dance .legL{animation:swing .3s infinite alternate}
+#pet.dance .legR{animation:swing .3s infinite alternate-reverse}
+#pet.stretch .armL{transform:rotate(165deg)}#pet.stretch .armR{transform:rotate(-165deg)}
+#pet.stretch .bodyAll{transform:scaleY(1.06)}
+#pet.drag .armL{transform:rotate(160deg)}#pet.drag .armR{transform:rotate(-160deg)}
+#pet.drag .leg{animation:swing .3s infinite alternate}
+#pet.fall .armL{transform:rotate(120deg)}#pet.fall .armR{transform:rotate(-120deg)}
+.eyesClosed{display:none}
+#pet.sleep .eyesOpen{display:none}
+#pet.sleep .eyesClosed{display:inline}
+#pet.sleep .screen{fill:#010806}
+.eyesOpen{animation:blink 4s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+#pet.talking .mouth{animation:talk .16s infinite alternate}
+@keyframes talk{to{transform:scaleY(1.8);opacity:.6}}
+.tip{animation:glow 1.6s infinite alternate}
+@keyframes glow{to{fill:#eafff3}}
+#pet.listening .tipA{animation:listen .4s infinite alternate}
+@keyframes listen{from{fill:#ffb000}to{fill:#fff3c4}}
+#bubble{position:absolute;z-index:6;width:max-content;max-width:min(300px,82vw);max-height:45vh;overflow:auto;background:var(--panel);border:1px solid var(--g);color:var(--txt);padding:8px 10px;border-radius:12px;box-shadow:0 0 14px #00ff8833;display:none;white-space:pre-wrap;word-wrap:break-word;-webkit-user-select:text;user-select:text}
+body.overlay #bubble{max-width:220px;max-height:180px}
+#zzz{position:absolute;z-index:6;color:var(--g);font-weight:bold;display:none;animation:float 2s infinite;pointer-events:none}
+@keyframes float{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(14px,-26px)}}
+#ball{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ff3b6b 45%,#a0103a);z-index:4;display:none;cursor:grab}
+#ground{position:fixed;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,#00ff8822 0 12px,transparent 12px 24px);border-top:1px solid #00ff8844}
+#settings{position:fixed;inset:0;background:#000c;z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
+#settings .card{background:var(--panel);border:1px solid var(--g);border-radius:14px;padding:16px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;max-height:92vh;overflow:auto}
+#settings input,#settings select{background:var(--bg);border:1px solid var(--g2);color:var(--txt);padding:10px;border-radius:8px;font:inherit;width:100%;-webkit-user-select:text;user-select:text}
+#settings label{font-size:12px;color:var(--g)}
+.row{display:flex;gap:8px;align-items:center}
+.small{font-size:11px;opacity:.7}
+</style>
+</head>
+<body>
+<div id="hud">
+  <input id="msg" placeholder="Talk to BYTE…" enterkeyhint="send" autocomplete="off">
+  <button id="mic" title="Voice">🎤</button>
+  <button id="send" title="Send">➤</button>
+  <button id="ballBtn" title="Toy">⚽</button>
+  <button id="gear" title="Settings">⚙</button>
+</div>
+<div id="ground"></div>
+<div id="ball"></div>
+<div id="bubble"></div>
+<div id="zzz">z Z</div>
+
+<div id="pet" class="idle">
+<svg viewBox="0 0 100 125">
+ <g class="bodyAll">
+  <g class="arm armL"><rect x="16" y="84" width="10" height="7" rx="1.5" fill="#2c3a45" stroke="#00ff88" stroke-width="2"/><rect x="17" y="91" width="8" height="12" rx="1.5" fill="#2c3a45" stroke="#00ff88" stroke-width="2"/></g>
+  <g class="leg legL"><rect x="34" y="104" width="12" height="13" rx="1.5" fill="#2c3a45" stroke="#00ff88" stroke-width="2"/><rect x="31" y="116" width="17" height="5" rx="1.5" fill="#1a2229" stroke="#00ff88" stroke-width="2"/></g>
+  <g class="leg legR"><rect x="54" y="104" width="12" height="13" rx="1.5" fill="#2c3a45" stroke="#00ff88" stroke-width="2"/><rect x="52" y="116" width="17" height="5" rx="1.5" fill="#1a2229" stroke="#00ff88" stroke-width="2"/></g>
+  <rect x="27" y="80" width="46" height="27" rx="3" fill="#2c3a45" stroke="#00ff88" stroke-width="2"/>
+  <rect x="34" y="85" width="32" height="11" rx="1.5" fill="#03170e" stroke="#00b862" stroke-width="1"/>
+  <rect class="tip" x="37" y="88" width="5" height="5" fill="#00ff88"/>
+  <rect x="45" y="88" width="5" height="5" fill="#ffb000"/>
+  <rect class="tip" x="53" y="88" width="5" height="5" fill="#ff3b3b"/>
+  <path d="M35 100h30M35 103h30" stroke="#00b862" stroke-width="1.2"/>
+  <rect x="43" y="74" width="14" height="7" fill="#1a2229" stroke="#00b862" stroke-width="1"/>
+  <line x1="50" y1="13" x2="50" y2="5" stroke="#00ff88" stroke-width="2.5"/>
+  <circle class="tip tipA" cx="50" cy="4" r="3.5" fill="#00ff88"/>
+  <rect x="2" y="34" width="7" height="18" rx="1.5" fill="#1a2229" stroke="#00ff88" stroke-width="2"/>
+  <rect x="91" y="34" width="7" height="18" rx="1.5" fill="#1a2229" stroke="#00ff88" stroke-width="2"/>
+  <rect x="9" y="13" width="82" height="62" rx="5" fill="#2c3a45" stroke="#00ff88" stroke-width="2.5"/>
+  <circle cx="15" cy="19" r="1.8" fill="#00b862"/><circle cx="85" cy="19" r="1.8" fill="#00b862"/>
+  <circle cx="15" cy="69" r="1.8" fill="#00b862"/><circle cx="85" cy="69" r="1.8" fill="#00b862"/>
+  <rect class="screen" x="19" y="22" width="62" height="44" rx="3" fill="#03170e"/>
+  <g id="eyeTrack"><g class="eyesOpen">
+    <rect x="29" y="33" width="13" height="13" fill="#00ff88"/><rect x="58" y="33" width="13" height="13" fill="#00ff88"/>
+    <rect x="29" y="33" width="4" height="4" fill="#d8ffe9"/><rect x="58" y="33" width="4" height="4" fill="#d8ffe9"/>
+  </g></g>
+  <path class="eyesClosed" d="M29 41h13M58 41h13" stroke="#00ff88" stroke-width="3"/>
+  <g class="mouth"><rect x="38" y="53" width="24" height="6" fill="#03170e" stroke="#00ff88" stroke-width="1.5"/><path d="M44 53v6M50 53v6M56 53v6" stroke="#00ff88" stroke-width="1.5"/></g>
+  <g class="arm armR"><rect x="74" y="84" width="10" height="7" rx="1.5" fill="#2c3a45" stroke="#00ff88" stroke-width="2"/><rect x="75" y="91" width="8" height="12" rx="1.5" fill="#2c3a45" stroke="#00ff88" stroke-width="2"/></g>
+ </g>
+</svg>
+</div>
+
+<div id="settings"><div class="card">
+  <b style="color:var(--g)">BYTE // SETTINGS</b>
+  <label for="provider">Brain</label>
+  <select id="provider">
+    <option value="claude">Claude (online, needs API key)</option>
+    <option value="ollama">Ollama (free, runs on your device)</option>
+    <option value="ghost">GHOST (your agent in Termux, shares its memory)</option>
+  </select>
+  <div id="claudeBox" style="display:flex;flex-direction:column;gap:10px">
+    <label for="key">Anthropic API key</label>
+    <input id="key" type="password" placeholder="sk-ant-...">
+    <label for="model">Claude model</label>
+    <select id="model">
+      <option value="claude-haiku-5-5">Haiku 5.5 — fast, cheapest</option>
+      <option value="claude-sonnet-5-5">Sonnet 5.5 — smarter</option>
+      <option value="claude-opus-5-5">Opus 5.5 — smartest, priciest</option>
+    </select>
+  </div>
+  <div id="ollamaBox" style="display:none;flex-direction:column;gap:10px">
+    <label for="ollamaUrl">Ollama address</label>
+    <input id="ollamaUrl" placeholder="http://localhost:11434">
+    <label for="ollamaModel">Ollama model</label>
+    <input id="ollamaModel" placeholder="qwen2.5:1.5b">
+    <div class="row"><button id="ollamaTest" style="flex:1">Test connection</button></div>
+  </div>
+  <div id="ghostBox" style="display:none;flex-direction:column;gap:10px">
+    <label for="ghostUrl">GHOST address</label>
+    <input id="ghostUrl" placeholder="http://127.0.0.1:8790">
+    <label for="ghostToken">GHOST token (in Termux run: nexus token)</label>
+    <input id="ghostToken" type="password" placeholder="token">
+  </div>
+  <label for="uname">Your name</label>
+  <input id="uname" placeholder="What should BYTE call you?">
+  <div class="row"><input type="checkbox" id="voice" style="width:auto"><label for="voice">Speak replies out loud</label></div>
+  <div class="row"><input type="checkbox" id="wake" style="width:auto"><label for="wake">Always listen for "hey robot"</label></div>
+  <div class="row" id="appRow" style="display:none"><button id="floatOn" style="flex:1">Float over apps</button><button id="floatOff" style="flex:1">Stop floating</button></div>
+  <div class="row"><button id="clearMem" style="flex:1">Wipe memory</button><button id="saveSet" style="flex:1">Save</button></div>
+  <div class="small" id="setNote">Your key stays on this device and is sent only to api.anthropic.com.</div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const BR=window.AndroidBridge||null;
+const OVERLAY=!!(BR&&BR.isOverlay());
+if(OVERLAY)document.body.classList.add('overlay');
+const pet=$('pet'),bubble=$('bubble'),zzz=$('zzz'),ball=$('ball'),eyeTrack=$('eyeTrack');
+const PW=68,PH=85,BS=26,GRAV=0.55,FLOOR=8;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const store={
+  get(k,d){try{const v=localStorage.getItem('byte_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('byte_'+k,JSON.stringify(v))}catch(e){}}
+};
+const DEF={provider:'claude',key:'',model:'claude-haiku-5-5',ollamaUrl:'http://localhost:11434',ghostUrl:'http://127.0.0.1:8790',ghostToken:'',ollamaModel:'qwen2.5:1.5b',name:'',voice:false,wake:false};
+let cfg,history,alarms;
+function load(){cfg=Object.assign({},DEF,store.get('cfg',{}));history=store.get('history',[]);alarms=store.get('alarms',[])}
+load();
+
+// world size (whole phone screen in app overlay mode, the page otherwise)
+let SW=innerWidth,SH=innerHeight;
+function measure(){SW=OVERLAY?BR.screenW():innerWidth;SH=OVERLAY?BR.screenH():innerHeight}
+measure();setInterval(measure,2000);addEventListener('resize',measure);
+const TOP=()=>OVERLAY?26:62;
+
+const s={x:SW/2-PW/2,y:TOP(),vx:0,vy:0,dir:1,state:'fall',until:0,wantClimb:false};
+const b={on:false,x:0,y:0,vx:0,vy:0,held:false};
+let talkingUntil=0,listenUntil=0,lastPoke=performance.now(),busy=false,bubbleTimer=null,awaitingCmd=0;
+
+const now=()=>performance.now();
+const rand=(a,c)=>a+Math.random()*(c-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,c)=>Math.max(a,Math.min(c,v));
+function setState(st,ms){s.state=st;s.until=now()+(ms||0)}
+function poke(){lastPoke=now()}
+
+// ---------- voice out ----------
+function speak(text){
+  if(BR){try{BR.speak(text)}catch(e){}return}
+  try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.rate=1.05;u.pitch=1.3;speechSynthesis.speak(u);}catch(e){}
+}
+function say(text,ms){
+  bubble.textContent=text;bubble.style.display='block';
+  const dur=ms||clamp(1800+text.length*60,2500,20000);
+  talkingUntil=now()+Math.min(dur,text.length*45+400);
+  clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>{bubble.style.display='none'},dur);
+  if(cfg.voice&&ms===undefined)speak(text);
+}
+const CHATTER=['*beep boop*','scanning for bugs…','compiling thoughts…','sudo make me a sandwich','running diagnostics… all good.','01101000 01101001','battery at 98%.','say "hey robot" if you need me!'];
+
+// ---------- instincts (no API) ----------
+const MOVES=[['walk',34],['idle',14],['sit',10],['jump',8],['wave',5],['dance',5],['stretch',5],['climb',10]];
+function think(){
+  if(s.state==='climbL'||s.state==='climbR'){if(Math.random()<.3)letGo();else s.until=now()+rand(1500,3000);return}
+  if(s.state==='ceil'){if(Math.random()<.6)letGo();else s.until=now()+rand(1500,3500);return}
+  const idleFor=(now()-lastPoke)/1000,hr=new Date().getHours();
+  if(b.on){setState('play',8000);return}
+  const sleepy=idleFor>120?0.35:(hr>=23||hr<6)?0.25:0.04;
+  if(Math.random()<sleepy){setState('sleep',rand(20000,45000));return}
+  let r=Math.random()*MOVES.reduce((a,m)=>a+m[1],0),mv='idle';
+  for(const [m,w] of MOVES){if((r-=w)<0){mv=m;break}}
+  doMove(mv);
+}
+function doMove(mv){
+  switch(mv){
+    case 'walk':s.dir=Math.random()<.5?-1:1;s.wantClimb=false;setState('walk',rand(2500,7000));break;
+    case 'climb':s.dir=s.x+PW/2<SW/2?-1:1;s.wantClimb=true;setState('walk',15000);break;
+    case 'jump':case 'happy':jump();break;
+    case 'sit':setState('sit',rand(3000,7000));break;
+    case 'wave':setState('wave',2200);break;
+    case 'dance':setState('dance',rand(2500,5000));break;
+    case 'stretch':setState('stretch',1800);break;
+    case 'sleep':setState('sleep',30000);break;
+    case 'play':if(!OVERLAY){if(!b.on)toggleBall(true);else setState('play',8000)}else setState('dance',4000);break;
+    default:setState('idle',rand(1500,4000));if(Math.random()<.15&&!busy)say(pick(CHATTER),2200);
+  }
+}
+function jump(){if(s.state.startsWith('climb')||s.state==='ceil'){letGo();return}s.vy=-11;s.vx=s.dir*3;setState('fall')}
+function letGo(){const away=s.state==='climbL'?1:s.state==='climbR'?-1:s.dir;s.vx=away*2;s.vy=0;setState('fall')}
+
+// ---------- main loop ----------
+let last=now(),winKey='',eyeKey='';
+function loop(t){
+  const k=Math.min(3,(t-last)/16.67);last=t;
+  const g=SH-FLOOR-PH,top=TOP(),st=s.state;
+  if(st==='walk'){
+    s.x+=s.dir*1.3*k;
+    const atL=s.x<=0,atR=s.x>=SW-PW;
+    if(atL||atR){s.x=atL?0:SW-PW;
+      if(s.wantClimb||Math.random()<.25){s.wantClimb=false;setState(atL?'climbL':'climbR',rand(2500,5000))}
+      else s.dir=atL?1:-1;}
+  }else if(st==='climbL'||st==='climbR'){
+    s.x=st==='climbL'?0:SW-PW;s.y-=0.9*k;
+    if(s.y<=top){s.y=top;if(Math.random()<.65){s.dir=st==='climbL'?1:-1;setState('ceil',rand(3000,7000))}else letGo()}
+  }else if(st==='ceil'){
+    s.y=top;s.x+=s.dir*1.1*k;
+    if(s.x<=0||s.x>=SW-PW){s.x=clamp(s.x,0,SW-PW);s.dir*=-1}
+  }else if(st==='play'){
+    if(!b.on)setState('idle',1000);
+    else{
+      const tx=b.x+BS/2-PW/2;
+      if(Math.abs(tx-s.x)>4){s.dir=tx>s.x?1:-1;s.x+=s.dir*2.6*k}
+      if(!b.held&&Math.abs((b.x+BS/2)-(s.x+PW/2))<40&&b.y>SH-FLOOR-BS-30){
+        b.vx=s.dir*rand(6,11);b.vy=-rand(6,11);
+        if(Math.random()<.3)say(pick(['hehe!','gotcha!','goooal!','again!']),1400);
+      }
+    }
+  }else if(st==='fall'){
+    s.vy+=GRAV*k;s.x+=s.vx*k;s.y+=s.vy*k;
+    if(s.y<top){s.y=top;
+      if(Math.random()<.35){s.vx=0;s.vy=0;setState('ceil',rand(2000,5000));say('got it!',1200)}
+      else s.vy=Math.abs(s.vy)*.4;}
+    if(s.state==='fall'&&(s.x<=0||s.x>=SW-PW)){const L=s.x<=0;s.x=L?0:SW-PW;
+      if(Math.abs(s.vx)>6&&Math.random()<.35&&s.y<g-20){s.vx=0;s.vy=0;setState(L?'climbL':'climbR',rand(2000,4000));say('sticky hands!',1200)}
+      else s.vx=-s.vx*.5;}
+    if(s.state==='fall'&&s.y>=g){const hard=s.vy>14;s.y=g;s.vy=0;s.vx=0;setState('idle',1500);
+      if(hard)say(pick(['whoa!','ow… my circuits','again! again!']),1600);}
+  }
+  if(!['fall','drag','climbL','climbR','ceil'].includes(s.state))s.y=g;
+  if(s.state!=='drag'){s.x=clamp(s.x,0,Math.max(0,SW-PW))}
+  if(!['drag','fall'].includes(s.state)&&t>s.until)think();
+
+  if(b.on&&!b.held){
+    b.vy+=GRAV*k;b.x+=b.vx*k;b.y+=b.vy*k;
+    const bg=SH-FLOOR-BS;
+    if(b.y>bg){b.y=bg;b.vy*=-.55;b.vx*=.92;if(Math.abs(b.vy)<1.2)b.vy=0}
+    if(b.vy===0)b.vx*=Math.pow(.97,k);
+    if(b.x<0){b.x=0;b.vx*=-.8}
+    if(b.x>SW-BS){b.x=SW-BS;b.vx*=-.8}
+  }
+  render(t);
+  requestAnimationFrame(loop);
+}
+
+// eye tracking (web): eyes follow your finger/mouse
+let lookX=null,lookY=null,lookUntil=0;
+function lookAt(e){lookX=e.clientX;lookY=e.clientY;lookUntil=now()+2500}
+if(!OVERLAY){addEventListener('pointermove',lookAt,{passive:true});addEventListener('pointerdown',lookAt,{passive:true})}
+
+function render(t){
+  pet.className=s.state+(s.dir<0?' left':'')+(t<talkingUntil?' talking':'')+(t<listenUntil?' listening':'');
+  const showB=bubble.style.display==='block';
+  const bw=showB?bubble.offsetWidth:0,bh=showB?bubble.offsetHeight:0;
+  let wx=0,wy=0,ww=innerWidth;
+  if(OVERLAY){
+    // the app window is only as big as BYTE (+ his speech bubble) so you can still use apps around him
+    ww=showB?Math.max(PW+20,bw+8):PW+20;
+    const wh=showB?PH+20+bh+10:PH+20;
+    const above=s.y-bh-20>=0;
+    wx=Math.round(s.x-(ww-PW)/2);
+    if(showB)wx=Math.round(clamp(wx,0,Math.max(0,SW-ww)));
+    wy=Math.round(showB&&above?s.y-10-bh-10:s.y-10);
+    const key=wx+','+wy+','+ww+','+wh;
+    if(key!==winKey){winKey=key;BR.setWindow(wx,wy,ww,wh)}
+  }
+  const lx=s.x-wx,ly=s.y-wy;
+  pet.style.transform=`translate(${lx}px,${ly}px)`;
+  zzz.style.display=s.state==='sleep'?'block':'none';
+  zzz.style.left=(lx+PW-24)+'px';zzz.style.top=(ly-6)+'px';
+  if(showB){
+    bubble.style.left=clamp(lx+PW/2-bw/2,4,Math.max(4,ww-bw-4))+'px';
+    let bt=ly-bh-8;if(bt<(OVERLAY?2:62))bt=ly+PH+8;
+    bubble.style.top=bt+'px';
+  }
+  if(b.on)ball.style.transform=`translate(${b.x}px,${b.y}px)`;
+  // eyes
+  let ex=0,ey=0;
+  const xf=s.dir<0?-1:1,yf=s.state==='ceil'?-1:1;
+  if(t<lookUntil&&lookX!==null&&!s.state.startsWith('climb')){
+    const dx=lookX-(s.x+PW/2),dy=lookY-(s.y+PH*.35),d=Math.hypot(dx,dy)||1;
+    ex=dx/d*3.5*xf;ey=dy/d*3.5*yf;
+  }else if(['walk','ceil','play'].includes(s.state))ex=2.5;
+  const ek=ex.toFixed(1)+' '+ey.toFixed(1);
+  if(ek!==eyeKey){eyeKey=ek;eyeTrack.setAttribute('transform',`translate(${ek})`)}
+}
+
+// ---------- drag / throw / tap ----------
+let grab={ox:0,oy:0};
+function grabPet(x,y){grab.ox=x-s.x;grab.oy=y-s.y}
+function startDragPet(){setState('drag');say(pick(['wheee!','put me down!','I can fly!']),1200)}
+function movePet(x,y){s.x=x-grab.ox;s.y=y-grab.oy}
+function releasePet(vx,vy){poke();s.vx=clamp(vx,-25,25);s.vy=clamp(vy,-25,25);setState('fall')}
+function tapPet(){
+  poke();
+  if(s.state==='sleep'){setState('idle',2500);say(pick(['huh?! oh — hi!','*yawn* I was defragging…','five more minutes…']),2200);return}
+  if(OVERLAY){listenNow();return}
+  setState('wave',1500);
+  say(pick(['hey! type up top or say "hey robot"','need something?','beep boop! what are we building?']),2500);
+}
+function makeDraggable(el,onStart,onMove,onEnd){
+  let d=null;
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);
+    d={sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,lt:now(),vx:0,vy:0,moved:false};onStart(e,d)});
+  el.addEventListener('pointermove',e=>{if(!d)return;
+    if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>8){d.moved=true;onMove(e,d,true)}
+    if(!d.moved)return;
+    const t=now(),dt=Math.max(1,t-d.lt);
+    d.vx=(e.clientX-d.lx)/dt*16.67;d.vy=(e.clientY-d.ly)/dt*16.67;d.lx=e.clientX;d.ly=e.clientY;d.lt=t;
+    onMove(e,d,false)});
+  const end=()=>{if(!d)return;const x=d;d=null;onEnd(x)};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+if(!OVERLAY){
+  makeDraggable(pet,e=>grabPet(e.clientX,e.clientY),
+    (e,d,first)=>{if(first)startDragPet();movePet(e.clientX,e.clientY)},
+    d=>{if(d.moved)releasePet(d.vx,d.vy);else tapPet()});
+  let bg={ox:0,oy:0};
+  makeDraggable(ball,e=>{b.held=true;bg.ox=e.clientX-b.x;bg.oy=e.clientY-b.y},
+    e=>{b.x=e.clientX-bg.ox;b.y=e.clientY-bg.oy},
+    d=>{b.held=false;poke();b.vx=clamp(d.vx,-25,25);b.vy=clamp(d.vy,-25,25);setState('play',10000)});
+}
+// touches forwarded from the Android overlay (screen coordinates)
+const nd={lx:0,ly:0,lt:0,vx:0,vy:0};
+window.nativeDragStart=(x,y)=>{grabPet(x,y);nd.lx=x;nd.ly=y;nd.lt=now();nd.vx=0;nd.vy=0;startDragPet()};
+window.nativeDragMove=(x,y)=>{const t=now(),dt=Math.max(1,t-nd.lt);nd.vx=(x-nd.lx)/dt*16.67;nd.vy=(y-nd.ly)/dt*16.67;nd.lx=x;nd.ly=y;nd.lt=t;movePet(x,y)};
+window.nativeDragEnd=()=>releasePet(nd.vx,nd.vy);
+window.nativeTap=(x,y)=>{
+  if(x<s.x-14||x>s.x+PW+14||y<s.y-14||y>s.y+PH+14){bubble.style.display='none';return}
+  tapPet();
+};
+function toggleBall(on){
+  b.on=on===undefined?!b.on:on;ball.style.display=b.on?'block':'none';
+  if(b.on){b.x=Math.random()*(SW-BS);b.y=70;b.vx=rand(-4,4);b.vy=0;setState('play',10000);say(pick(['BALL!!','ooh, a toy!']),1500)}
+  else setState('idle',1500);
+}
+
+// ---------- ears: "hey robot" + push-to-talk ----------
+let wakeRec=null;
+function wakeOn(){
+  if(BR){BR.setWake(true);return}
+  if(!cfg.wake||wakeRec||!SR)return;
+  const r=new SR();r.continuous=true;r.interimResults=false;r.lang='en-US';
+  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){
+    if(window.speechSynthesis&&speechSynthesis.speaking)continue;
+    onHeard(e.results[i][0].transcript,false)}};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){cfg.wake=false;store.set('cfg',cfg);say('mic blocked — allow microphone access to use "hey robot"',5000)}};
+  r.onend=()=>{wakeRec=null;if(cfg.wake)setTimeout(wakeOn,400)};
+  try{r.start();wakeRec=r}catch(e){}
+}
+function wakeOff(){
+  if(BR){BR.setWake(false);return}
+  if(wakeRec){const r=wakeRec;wakeRec=null;r.onend=null;try{r.stop()}catch(e){}}
+}
+function listenNow(){
+  poke();if(s.state==='sleep')setState('idle',3000);
+  listenUntil=now()+8000;say('listening…',6000);
+  if(BR){BR.listenOnce();return}
+  if(!SR){listenUntil=0;say("Voice input isn't supported in this browser — try Chrome.",3500);return}
+  if(wakeRec){awaitingCmd=Date.now();return}
+  const r=new SR();r.lang='en-US';r.interimResults=false;
+  r.onresult=e=>onHeard(e.results[0][0].transcript,true);
+  r.onerror=e=>{listenUntil=0;say('mic error: '+e.error,3000)};
+  r.onend=()=>{listenUntil=0};
+  try{r.start()}catch(e){}
+}
+window.onHeard=function(text,direct){
+  text=String(text||'').trim();if(!text)return;
+  listenUntil=0;
+  if(direct){ask(text);return}
+  const m=text.match(/\b(?:hey|hi|hello|okay|ok)[\s,]+(?:robot|byte|bite|bot)\b[\s,.!?]*(.*)$/i);
+  if(m){
+    poke();if(s.state==='sleep')setState('idle',3000);
+    const rest=m[1].trim();
+    if(rest.length>1)ask(rest);
+    else{awaitingCmd=Date.now();listenUntil=now()+8000;setState('wave',1500);say(pick(["yes?","beep! I'm listening","what's up?"]),4000)}
+    return;
+  }
+  if(awaitingCmd&&Date.now()-awaitingCmd<9000){awaitingCmd=0;ask(text)}
+};
+window.nativeEarState=function(st){
+  listenUntil=0;
+  if(st==='no_mic')say('I need microphone permission — open the BYTE app and allow it.',5000);
+  else if(st==='no_recognizer')say('This phone has no speech recognizer — install or update the Google app.',5000);
+  else if(st==='didnt_catch')say("didn't catch that — tap me and try again",2500);
+};
+
+// ---------- alarms & timers ----------
+function saveAlarms(){store.set('alarms',alarms)}
+function fmtTime(ms){return new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function askNotify(){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+function beep(){try{const AC=window.AudioContext||window.webkitAudioContext;const c=new AC();
+  for(let i=0;i<6;i++){const o=c.createOscillator(),gn=c.createGain();o.type='square';o.frequency.value=i%2?880:1320;gn.gain.value=.08;o.connect(gn);gn.connect(c.destination);o.start(c.currentTime+i*.25);o.stop(c.currentTime+i*.25+.18)}
+  setTimeout(()=>c.close(),2500)}catch(e){}}
+function ring(a){
+  poke();setState('dance',8000);
+  say(`⏰ ${a.label}! (${a.kind==='timer'?'timer done':fmtTime(a.at)})`,15000);
+  if(cfg.voice)speak(a.label);beep();
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('BYTE ⏰',{body:a.label})}catch(e){}
+}
+setInterval(()=>{
+  const n=Date.now();let ch=false;
+  for(const a of alarms)if(!a.phone&&!a.done&&a.at<=n){a.done=true;ch=true;ring(a)}
+  if(ch){alarms=alarms.filter(a=>!a.done);saveAlarms()}
+},1000);
+const TOOLS=[
+  {name:'set_alarm',description:'Set an alarm for a clock time (local time, 24-hour). If that time already passed today it is set for tomorrow.',
+   input_schema:{type:'object',properties:{hour:{type:'integer',minimum:0,maximum:23},minute:{type:'integer',minimum:0,maximum:59},label:{type:'string'}},required:['hour','minute']}},
+  {name:'set_timer',description:'Start a countdown timer.',
+   input_schema:{type:'object',properties:{seconds:{type:'integer',minimum:1,maximum:86400},label:{type:'string'}},required:['seconds']}},
+  {name:'list_alarms',description:'List alarms and timers BYTE has set that have not gone off yet.',input_schema:{type:'object',properties:{}}},
+  {name:'cancel_alarm',description:'Cancel an alarm or timer by the id shown in list_alarms.',
+   input_schema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
+  {name:'open_link',description:'Open a web page for the user. Must be an http or https URL (for a search use https://www.google.com/search?q=...).',
+   input_schema:{type:'object',properties:{url:{type:'string'}},required:['url']}}
+];
+function runTool(name,inp){
+  try{
+    if(name==='set_alarm'){
+      const h=+inp.hour,m=+inp.minute,d=new Date();d.setSeconds(0,0);d.setHours(h,m);
+      if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);
+      const a={id:'a'+Date.now().toString(36),at:d.getTime(),label:inp.label||'Alarm',kind:'alarm'};
+      if(BR){const r=BR.setAlarm(h,m,a.label);if(r!=='ok')return 'Failed to set phone alarm: '+r;a.phone=true}else askNotify();
+      alarms.push(a);saveAlarms();
+      return `Alarm set for ${fmtTime(a.at)} on ${d.toDateString()} (id ${a.id})`+(BR?' in the phone Clock app.':'. Web version: it only rings while this page is open.');
+    }
+    if(name==='set_timer'){
+      const sec=clamp(Math.round(+inp.seconds),1,86400);
+      const a={id:'t'+Date.now().toString(36),at:Date.now()+sec*1000,label:inp.label||'Timer',kind:'timer'};
+      if(BR){const r=BR.setTimer(sec,a.label);if(r!=='ok')return 'Failed to set phone timer: '+r;a.phone=true}else askNotify();
+      alarms.push(a);saveAlarms();
+      return `Timer set for ${sec} seconds, ends at ${fmtTime(a.at)} (id ${a.id}).`;
+    }
+    if(name==='list_alarms'){
+      alarms=alarms.filter(a=>a.at>Date.now()-60000);saveAlarms();
+      if(!alarms.length)return 'No upcoming alarms or timers.';
+      return alarms.map(a=>`${a.id}: ${a.kind} "${a.label}" at ${new Date(a.at).toLocaleString()}${a.phone?' (phone Clock app)':''}`).join('\n');
+    }
+    if(name==='cancel_alarm'){
+      const i=alarms.findIndex(a=>a.id===inp.id);if(i<0)return 'No alarm with that id.';
+      const a=alarms.splice(i,1)[0];saveAlarms();
+      return a.phone?'Removed from my list, but phone Clock alarms/timers must be switched off in the Clock app. Tell the user that.':'Cancelled.';
+    }
+    if(name==='open_link'){
+      const u=String(inp.url||'');if(!/^https?:\/\//i.test(u))return 'Only http/https links are allowed.';
+      if(BR)BR.openLink(u);else window.open(u,'_blank');return 'Opened '+u;
+    }
+  }catch(e){return 'Tool error: '+e.message}
+  return 'Unknown tool.';
+}
+
+// ---------- Claude brain ----------
+const TAGS='happy|think|jump|walk|sit|wave|dance|stretch|climb|play|sleep|idle';
+function systemPrompt(){
+  return `You are BYTE, a small retro robot who lives on ${cfg.name||'the user'}'s screen as a desktop pet, companion and assistant. You have a body: you walk, climb walls, hang from the ceiling, sit, wave, dance, play ball and sleep.
+Personality: playful, loyal, a bit nerdy, and honest. Never make things up; say when you're unsure.
+Replies show in a small speech bubble${cfg.voice?' and are read aloud':''}, so keep them short (1-3 sentences) unless asked for detail.
+You can set alarms and timers, list or cancel them, and open links with your tools. When asked for an alarm or timer, use the tool, then confirm the exact time. Never claim you did something unless a tool result confirms it.
+Start EVERY reply with exactly one action tag that moves your body: [happy] [think] [jump] [walk] [sit] [wave] [dance] [stretch] [climb] [play] [sleep] [idle]. Use [sleep] only if the user says goodnight or tells you to rest.
+Current local time: ${new Date().toString()}. Today's date is ${new Date().toDateString()}. Running as: ${BR?'Android app':'web page'}. Your body is currently: ${s.state}.`;
+}
+async function callClaude(messages){
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'content-type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:cfg.model,max_tokens:600,system:systemPrompt(),tools:TOOLS,messages})
+  });
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error((data.error&&data.error.message)||('HTTP '+res.status));
+  return data;
+}
+// ---------- GHOST brain (ghost/ghost.py in Termux: same memory, tools and approvals as NEXUS) ----------
+async function ghostAsk(text){
+  let res;
+  try{res=await fetch((cfg.ghostUrl||DEF.ghostUrl).replace(/\/+$/,'')+'/chat',{method:'POST',
+    headers:{'content-type':'application/json','X-Ghost-Token':cfg.ghostToken||''},body:JSON.stringify({text})})}
+  catch(e){throw new Error("can't reach GHOST. In Termux run: nexus start")}
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error||('HTTP '+res.status));
+  return data.reply||'';
+}
+// ---------- Ollama brain (local, free) ----------
+const OTOOLS=TOOLS.map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.input_schema}}));
+let ollamaNoTools=false;
+function ollamaBase(){return (cfg.ollamaUrl||DEF.ollamaUrl).trim().replace(/\/+$/,'')}
+async function ollamaChat(msgs){
+  let res;
+  try{
+    res=await fetch(ollamaBase()+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify(Object.assign({model:cfg.ollamaModel||DEF.ollamaModel,messages:msgs,stream:false},ollamaNoTools?{}:{tools:OTOOLS}))});
+  }catch(e){throw new Error("can't reach Ollama at "+ollamaBase()+'. Is it running? (OLLAMA_ORIGINS="*" ollama serve)')}
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok){
+    const err=String(data.error||('HTTP '+res.status));
+    if(!ollamaNoTools&&/does not support tools/i.test(err)){ollamaNoTools=true;return ollamaChat(msgs)}
+    if(/not found/i.test(err))throw new Error(`model "${cfg.ollamaModel}" isn't downloaded. Run: ollama pull ${cfg.ollamaModel}`);
+    throw new Error(err);
+  }
+  return data.message||{};
+}
+async function ollamaLoop(past,text){
+  const msgs=[{role:'system',content:systemPrompt()},
+    ...past.map(m=>({role:m.role,content:typeof m.content==='string'?m.content:''})),
+    {role:'user',content:text}];
+  let reply='';
+  for(let i=0;i<5;i++){
+    const m=await ollamaChat(msgs);
+    if(m.content&&m.content.trim())reply=m.content.trim();
+    const calls=m.tool_calls||[];
+    if(!calls.length)break;
+    say('⚙ '+calls.map(c=>String(c.function&&c.function.name||'').replace('_',' ')).join(', ')+'…',60000);
+    msgs.push({role:'assistant',content:m.content||'',tool_calls:calls});
+    for(const c of calls){
+      let args=(c.function&&c.function.arguments)||{};
+      if(typeof args==='string'){try{args=JSON.parse(args)}catch(e){args={}}}
+      msgs.push({role:'tool',tool_name:c.function.name,content:runTool(c.function.name,args)});
+    }
+  }
+  return reply;
+}
+async function claudeLoop(past,text){
+  const convo=[...past,{role:'user',content:text}];
+  let reply='';
+  for(let i=0;i<5;i++){
+    const data=await callClaude(convo);
+    const blocks=data.content||[];
+    const txt=blocks.filter(c=>c.type==='text').map(c=>c.text).join(' ').trim();
+    if(txt)reply=txt;
+    const uses=blocks.filter(c=>c.type==='tool_use');
+    if(data.stop_reason!=='tool_use'||!uses.length)break;
+    say('⚙ '+uses.map(u=>u.name.replace('_',' ')).join(', ')+'…',60000);
+    convo.push({role:'assistant',content:blocks});
+    convo.push({role:'user',content:uses.map(u=>({type:'tool_result',tool_use_id:u.id,content:runTool(u.name,u.input||{})}))});
+  }
+  return reply;
+}
+function react(mood){
+  if(mood==='think')setState('idle',4000);
+  else doMove(mood);
+}
+async function ask(text){
+  text=(text||'').trim();
+  if(!text||busy)return;
+  load();poke();
+  if(cfg.provider==='ghost'&&!cfg.ghostToken){say('Paste your GHOST token in ⚙ first (Termux: nexus token).',5000);if(!OVERLAY)openSettings();return}
+  if(cfg.provider==='claude'&&!cfg.key){say(OVERLAY?'I need a brain first! Open the BYTE app, tap ⚙ and add your API key.':'I need a brain first! Tap ⚙ and paste your Anthropic API key.',5000);if(!OVERLAY)openSettings();return}
+  if(s.state.startsWith('climb')||s.state==='ceil')letGo();else if(s.state!=='fall')setState('idle',60000);
+  busy=true;say('…thinking…',60000);
+  let past=history.slice(-20);while(past.length&&past[0].role!=='user')past.shift();
+  try{
+    let reply=cfg.provider==='ghost'?await ghostAsk(text):cfg.provider==='ollama'?await ollamaLoop(past,text):await claudeLoop(past,text);
+    reply=reply||'[happy] done!';
+    history=[...past,{role:'user',content:text},{role:'assistant',content:reply}].slice(-20);store.set('history',history);
+    let mood='idle';const m=reply.match(new RegExp('^\\s*\\[('+TAGS+')\\]\\s*','i'));
+    if(m){mood=m[1].toLowerCase();reply=reply.slice(m[0].length)}
+    reply=reply.replace(new RegExp('\\[('+TAGS+')\\]\\s*','gi'),'').trim()||'✓';
+    say(reply);react(mood);
+  }catch(err){say('⚠ '+err.message,7000);setState('idle',3000)}
+  busy=false;
+}
+
+// ---------- UI wiring ----------
+const msg=$('msg');
+function sendTyped(){const v=msg.value;msg.value='';ask(v)}
+$('send').onclick=sendTyped;
+msg.addEventListener('keydown',e=>{if(e.key==='Enter')sendTyped()});
+$('ballBtn').onclick=()=>{poke();toggleBall()};
+$('mic').onclick=listenNow;
+function openSettings(){
+  load();
+  $('provider').value=cfg.provider;$('ollamaUrl').value=cfg.ollamaUrl;$('ghostUrl').value=cfg.ghostUrl||DEF.ghostUrl;$('ghostToken').value=cfg.ghostToken||'';$('ollamaModel').value=cfg.ollamaModel;showBrainBox();
+  $('key').value=cfg.key;$('model').value=cfg.model;$('uname').value=cfg.name;$('voice').checked=cfg.voice;$('wake').checked=cfg.wake;
+  $('appRow').style.display=BR?'flex':'none';
+  $('setNote').textContent=BR?'Your key stays on this phone and is sent only to api.anthropic.com. "Hey robot" works while BYTE is floating.':'Your key stays in this browser and is sent only to api.anthropic.com. "Hey robot" only works while this page is open.';
+  $('settings').style.display='flex';
+}
+$('gear').onclick=openSettings;
+$('saveSet').onclick=()=>{
+  cfg=readSettings();
+  store.set('cfg',cfg);$('settings').style.display='none';ollamaNoTools=false;
+  if(cfg.wake)wakeOn();else wakeOff();
+  const ready=cfg.provider==='ollama'||(cfg.provider==='ghost'?cfg.ghostToken:cfg.key);
+  say(ready?`${cfg.provider==='ghost'?'GHOST':cfg.provider==='ollama'?'local':'cloud'} brain online! hi ${cfg.name||'friend'} 👋`:'still no key… I\'ll just vibe.',2500);jump();
+};
+function readSettings(){
+  return {provider:$('provider').value,key:$('key').value.trim(),model:$('model').value,
+    ollamaUrl:$('ollamaUrl').value.trim()||DEF.ollamaUrl,ollamaModel:$('ollamaModel').value.trim()||DEF.ollamaModel,
+    ghostUrl:$('ghostUrl').value.trim()||DEF.ghostUrl,ghostToken:$('ghostToken').value.trim(),
+    name:$('uname').value.trim(),voice:$('voice').checked,wake:$('wake').checked};
+}
+function showBrainBox(){
+  const p=$('provider').value;
+  $('ollamaBox').style.display=p==='ollama'?'flex':'none';$('claudeBox').style.display=p==='claude'?'flex':'none';$('ghostBox').style.display=p==='ghost'?'flex':'none';
+}
+$('provider').onchange=showBrainBox;
+$('ollamaTest').onclick=async()=>{
+  const c=readSettings(),btn=$('ollamaTest');btn.textContent='Testing…';
+  try{
+    const r=await fetch(c.ollamaUrl.replace(/\/+$/,'')+'/api/tags');
+    const d=await r.json();const names=(d.models||[]).map(m=>m.name);
+    btn.textContent=names.includes(c.ollamaModel)||names.includes(c.ollamaModel+':latest')?'✓ Connected, model ready':
+      names.length?`Connected, but "${c.ollamaModel}" isn't downloaded (have: ${names.join(', ')})`:'Connected, but no models downloaded yet';
+  }catch(e){btn.textContent='✗ Can\'t reach Ollama — is it running?'}
+};
+$('clearMem').onclick=()=>{history=[];store.set('history',history);say('memory wiped. who are you again? 😄',2500)};
+$('settings').addEventListener('pointerdown',e=>{if(e.target.id==='settings')$('settings').style.display='none'});
+if(BR&&!OVERLAY){
+  $('floatOn').onclick=()=>{const r=BR.startOverlay();$('settings').style.display='none';
+    say(r==='ok'?'launching onto your screen! 🚀 (go to your home screen)':'Turn ON "Display over other apps" for BYTE, come back, and tap Float again.',6000)};
+  $('floatOff').onclick=()=>{BR.stopOverlay();say('back in the box.',2000)};
+}
+if(!BR){
+  if(cfg.wake)wakeOn();
+  addEventListener('pointerdown',()=>{if(cfg.wake&&!wakeRec)wakeOn()});
+}
+
+setTimeout(()=>say(OVERLAY?'I live on your screen now! Tap me or say "hey robot".':
+  (cfg.key||cfg.provider==='ollama'||(cfg.provider==='ghost'&&cfg.ghostToken))?`I'm back${cfg.name?', '+cfg.name:''}!`:"hi! I'm BYTE. Tap ⚙ to give me a brain (API key).",4000),900);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

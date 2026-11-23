@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYBERDECK G1 v3</title>
+<style>
+  * { box-sizing:border-box; }
+  body { background:#020a04; color:#3dff7a; font-family:monospace; margin:0; padding:12px; font-size:14px; }
+  h1 { font-size:18px; margin:0 0 8px; letter-spacing:3px; }
+  .row { display:flex; gap:8px; margin:6px 0; }
+  .row > * { flex:1; min-width:0; }
+  button { background:#04160a; color:#3dff7a; border:1px solid #3dff7a; font-family:monospace;
+           font-size:15px; padding:12px 6px; border-radius:6px; }
+  button.ok { background:#0c3d1c; }
+  button.warn { border-color:#ffb627; color:#ffb627; }
+  button:disabled { opacity:.35; }
+  input { background:#04160a; color:#3dff7a; border:1px solid #1fa64d; font-family:monospace;
+          font-size:16px; padding:11px 8px; border-radius:6px; width:100%; }
+  label { font-size:11px; color:#1fa64d; display:block; margin-top:8px; }
+  .box { border:1px solid #124d25; background:#010502; border-radius:6px; padding:8px; white-space:pre-wrap;
+         word-break:break-all; font-size:12px; }
+  #lens { color:#9dffb9; min-height:86px; font-size:13px; }
+  #buf { height:190px; overflow-y:auto; color:#9dffb9; }
+  #log { max-height:130px; overflow-y:auto; color:#1fa64d; font-size:11px; }
+  .tag { font-size:11px; color:#1fa64d; margin:10px 0 3px; letter-spacing:1px; }
+  .flex0 { flex:0 0 auto !important; }
+</style>
+</head>
+<body>
+<h1>CYBERDECK // G1 <span style="font-size:11px;color:#1fa64d">v3</span></h1>
+
+<div class="row">
+  <button id="btnL">1. LEFT arm</button>
+  <button id="btnR">2. RIGHT arm</button>
+</div>
+
+<label>Engine token (from termux/deckd.config.json)</label>
+<div class="row">
+  <input id="token" type="password" placeholder="token" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button id="btnEngine" class="flex0">3. Link engine</button>
+</div>
+
+<div class="tag">ON THE GLASSES NOW</div>
+<div id="lens" class="box"></div>
+
+<div class="tag">TERMINAL</div>
+<div id="buf" class="box"></div>
+<div class="row">
+  <input id="cmd" placeholder="command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <button id="btnRun" class="flex0">Run</button>
+</div>
+<div class="row">
+  <button id="btnUp">Scroll up</button>
+  <button id="btnDown">Scroll down</button>
+  <button id="btnKill" class="warn">Kill</button>
+  <button id="btnPause">Lens off</button>
+</div>
+
+<div class="tag">LINK LOG</div>
+<div id="log" class="box"></div>
+<div class="row"><button id="btnCopy">Copy log</button></div>
+
+<script>
+/* ============================== settings ============================== */
+const UART = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const TX   = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const RX   = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const ENGINE_URL = 'ws://127.0.0.1:8788';
+const COLS = 38;          // characters per lens row (safe guess for the G1 text width)
+const BODY_ROWS = 4;      // output rows under the header (G1 text screen = 5 rows)
+const MIN_SEND_GAP = 350; // ms between lens updates
+const MAX_LINES = 500;
+
+const $ = (id) => document.getElementById(id);
+const hex = (b) => Array.from(b).map((x) => x.toString(16).padStart(2, '0')).join(' ');
+
+function log(line) {
+  const t = new Date().toLocaleTimeString([], { hour12: false });
+  const el = $('log');
+  el.textContent += `[${t}] ${line}\n`;
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ============================== terminal state ============================== */
+const PREFIX = { in: '> ', out: '  ', err: '! ', sys: '# ' };
+const deck = { lines: [], link: 'offline', busy: false, job: null, stats: null, scroll: 0, paused: false };
+
+function push(kind, text) {
+  const clean = String(text).replace(/\t/g, '  ').replace(/[\x00-\x1f\x7f]/g, '');
+  deck.lines.push({ kind, text: clean });
+  if (deck.lines.length > MAX_LINES) deck.lines.splice(0, deck.lines.length - MAX_LINES);
+  if (deck.scroll > 0) deck.scroll += 1; // hold position while reading history
+  drawPhone();
+  dirty();
+}
+
+function fit(text) { return text.length > COLS ? text.slice(0, COLS - 1) + '~' : text; }
+
+function maxScroll() { return Math.max(0, deck.lines.length - BODY_ROWS); }
+
+/** The five rows the glasses should show right now. Pure: no side effects. */
+function lensRows() {
+  deck.scroll = Math.max(0, Math.min(deck.scroll, maxScroll()));
+  const clock = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const status = deck.scroll > 0 ? `HOLD -${deck.scroll}`
+    : deck.busy ? 'RUN'
+    : deck.link === 'online' ? 'IDLE' : 'NO LINK';
+  const batt = deck.stats && deck.stats.battery ? ` ${deck.stats.battery.percentage}%` : '';
+  const end = deck.lines.length - deck.scroll;
+  const rows = deck.lines.slice(Math.max(0, end - BODY_ROWS), end).map((l) => fit(PREFIX[l.kind] + l.text));
+  while (rows.length < BODY_ROWS) rows.push(' ');
+  return [fit(`DECK ${status}  ${clock}${batt}`), ...rows];
+}
+
+function drawPhone() {
+  const el = $('buf');
+  el.textContent = deck.lines.map((l) => PREFIX[l.kind] + l.text).join('\n');
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ============================== glasses (Bluetooth) ============================== */
+const arms = { L: null, R: null };
+const waiters = { L: [], R: [] };
+let seq = 0, hbSeq = 0;
+
+// Every Bluetooth write goes through one queue, so two writes never overlap.
+let chain = Promise.resolve();
+function enqueue(job) {
+  const next = chain.then(job, job);
+  chain = next.catch(() => {});
+  return next;
+}
+
+async function rawWrite(side, bytes) {
+  const arm = arms[side];
+  if (!arm) throw new Error(`${side} not linked`);
+  const data = Uint8Array.from(bytes);
+  try { await arm.tx.writeValueWithResponse(data); }
+  catch (e) { await arm.tx.writeValueWithoutResponse(data); }
+}
+
+function waitReply(side, cmd, ms) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    const check = (v) => { if (v[0] === cmd) { clearTimeout(timer); resolve(v); } else waiters[side].push(check); };
+    waiters[side].push(check);
+  });
+}
+
+function onNotify(side, event) {
+  const v = new Uint8Array(event.target.value.buffer);
+  if (v[0] === 0xf5) onTouch(side, v[1], v);
+  waiters[side].splice(0).forEach((fn) => fn(v));
+}
+
+const seenCodes = new Set();
+let lastTouch = { key: '', at: 0 };
+
+function onTouch(side, code, raw) {
+  // Both arms can report the same tap; ignore an identical event within 300 ms.
+  const key = `${code}`;
+  const now = Date.now();
+  if ((code === 0x00 || code === 0x01) && key === lastTouch.key && now - lastTouch.at < 300) return;
+  lastTouch = { key, at: now };
+  if (code === 0x01) {                      // single tap
+    if (deck.paused) { deck.paused = false; log('lens on (tap)'); }
+    else if (side === 'L') deck.scroll += 2;  // left = back through history
+    else deck.scroll = Math.max(0, deck.scroll - 2); // right = toward live output
+    refreshButtons(); dirty(true);
+  } else if (code === 0x00) {               // double tap: glasses close the text themselves
+    deck.paused = true; deck.scroll = 0;
+    log('lens off (double tap) - single tap to bring it back');
+    refreshButtons(); drawLensPreview();
+  } else if (!seenCodes.has(code)) {
+    // The glasses also report battery, case and wear status on this channel. Note each once.
+    seenCodes.add(code);
+    log(`status code 0x${code.toString(16)} seen (not a tap)  [${hex(raw.slice(0, 4))}]`);
+  }
+}
+
+async function connectArm(wanted) {
+  let side = wanted;
+  if (!navigator.bluetooth) { log('No Web Bluetooth here. Use Chrome at http://localhost'); return; }
+  try {
+    log(`pick the device with _${wanted}_ in its name`);
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'Even G1' }, { namePrefix: 'G1_' }, { namePrefix: 'Even' }],
+      optionalServices: [UART],
+    });
+    // Trust the name, not the button: _L_ is the left arm, _R_ is the right.
+    const name = device.name || '';
+    if (name.includes('_L_')) side = 'L';
+    else if (name.includes('_R_')) side = 'R';
+    if (side !== wanted) log(`that is the ${side === 'L' ? 'LEFT' : 'RIGHT'} arm - filed it there`);
+    device.ongattserverdisconnected = () => {
+      log(`${side}: disconnected`);
+      if (arms[side] && arms[side].device === device) arms[side] = null;
+      refreshButtons();
+    };
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(UART);
+    const tx = await service.getCharacteristic(TX);
+    const rx = await service.getCharacteristic(RX);
+    await rx.startNotifications();
+    rx.oncharacteristicvaluechanged = (e) => onNotify(side, e);
+    arms[side] = { device, tx };
+    log(`${side}: linked (${device.name})`);
+    keepAwake();
+    dirty(true);
+  } catch (err) {
+    log(`${side}: FAILED - ${err.name}: ${err.message}`);
+  }
+  refreshButtons();
+}
+
+// Text command 0x4E (Even's official G1 demo protocol). Left arm first, then right.
+function textPackets(text) {
+  const body = new TextEncoder().encode(text);
+  const CHUNK = 180;
+  const total = Math.max(1, Math.ceil(body.length / CHUNK));
+  const s = seq++ & 0xff;
+  const out = [];
+  for (let i = 0; i < total; i++) {
+    out.push([0x4e, s, total, i, 0x71, 0x00, 0x00, 0x01, 0x01, ...body.slice(i * CHUNK, (i + 1) * CHUNK)]);
+  }
+  return out;
+}
+
+async function sendScreen(text) {
+  const packets = textPackets(text);
+  for (const side of ['L', 'R']) {
+    for (const p of packets) {
+      const reply = waitReply(side, 0x4e, 400);
+      await rawWrite(side, p);
+      await reply;
+    }
+  }
+}
+
+// Lens update loop: always sends the newest screen, never floods the link.
+let isDirty = false, sending = false, lastSent = '', lastSendAt = 0;
+function dirty(force) {
+  if (force) lastSent = '';
+  isDirty = true;
+  drawLensPreview();
+  pump();
+}
+function drawLensPreview() {
+  $('lens').textContent = deck.paused ? '(lens off - tap the glasses or press "Lens on")' : lensRows().join('\n');
+}
+async function pump() {
+  if (sending || !isDirty) return;
+  if (!(arms.L && arms.R) || deck.paused) return;
+  sending = true;
+  try {
+    while (isDirty && arms.L && arms.R && !deck.paused) {
+      isDirty = false;
+      const text = lensRows().join('\n');
+      if (text === lastSent) continue;
+      const wait = MIN_SEND_GAP - (Date.now() - lastSendAt);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      await enqueue(() => sendScreen(text));
+      lastSent = text; lastSendAt = Date.now();
+    }
+  } catch (err) {
+    log(`lens send failed - ${err.message}`);
+  } finally {
+    sending = false;
+  }
+}
+
+// Heartbeat keeps both arms connected (community-documented packet).
+setInterval(() => {
+  if (!(arms.L && arms.R)) return;
+  const s = hbSeq++ & 0xff;
+  enqueue(async () => {
+    for (const side of ['L', 'R']) { try { await rawWrite(side, [0x25, 0x06, 0x00, s, 0x04, s]); } catch (e) {} }
+  });
+}, 8000);
+
+// The header clock changes once a minute; this also re-shows the screen if it timed out.
+setInterval(() => dirty(), 15000);
+
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { wakeLock = null; if (arms.L || arms.R) keepAwake(); }
+});
+
+/* ============================== engine (Termux deckd) ============================== */
+let socket = null, retryTimer = null, retryDelay = 1000, wantLink = false, tokenSource = 'saved';
+
+function savedToken() {
+  try {
+    const m = location.hash.match(/[#&]t=([^&]+)/);
+    if (m) {
+      const fromUrl = decodeURIComponent(m[1]);
+      history.replaceState(null, '', location.pathname);
+      if (fromUrl) { localStorage.setItem('cyberdeck.g1.token', fromUrl); tokenSource = 'address'; return fromUrl; }
+    }
+    const own = localStorage.getItem('cyberdeck.g1.token');
+    if (own) return own;
+    const app = JSON.parse(localStorage.getItem('cyberdeck.link') || 'null'); // set by the phone app
+    if (app && app.token) return app.token;
+  } catch (e) {}
+  return '';
+}
+
+function linkEngine() {
+  const token = $('token').value.trim();
+  if (!token) { log('engine: enter the token first'); return; }
+  try { localStorage.setItem('cyberdeck.g1.token', token); } catch (e) {}
+  wantLink = true;
+  clearTimeout(retryTimer);
+  if (socket && socket.readyState <= 1) return;
+  setLink('linking');
+  socket = new WebSocket(`${ENGINE_URL}?token=${encodeURIComponent(token)}`);
+  socket.onopen = () => { retryDelay = 1000; };
+  socket.onmessage = (event) => {
+    let m; try { m = JSON.parse(event.data); } catch (e) { return; }
+    onEngine(m);
+  };
+  socket.onclose = (event) => {
+    socket = null; deck.busy = false; deck.job = null;
+    if (event.code === 4001) { setLink('denied'); wantLink = false; log('engine: refused - BAD TOKEN'); push('err', 'link refused - bad token'); return; }
+    setLink('offline');
+    if (wantLink) {
+      if (retryDelay === 1000) log('engine: not answering - is "node deckd.mjs" running in Termux? retrying quietly');
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => { retryDelay = Math.min(retryDelay * 2, 15000); linkEngine(); }, retryDelay);
+    }
+  };
+  socket.onerror = () => {};
+}
+
+function setLink(state) { deck.link = state; refreshButtons(); dirty(); }
+
+function onEngine(m) {
+  switch (m.type) {
+    case 'hello':   setLink('online'); log('engine: linked'); push('sys', `deckd ${m.version || ''} - safe mode ${m.safeMode ? 'on' : 'off'}`); break;
+    case 'started': deck.busy = true; deck.job = m.jobId; dirty(); break;
+    case 'stdout':  push('out', m.line); break;
+    case 'stderr':  push('err', m.line); break;
+    case 'exit':    deck.busy = false; deck.job = null; if (m.code !== 0) push('sys', `exit ${m.code}`); else dirty(); break;
+    case 'stats':   deck.stats = m.stats; dirty(); break;
+  }
+}
+
+function newId() {
+  return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+}
+
+function run(input) {
+  const command = input.trim();
+  if (!command) return;
+  deck.scroll = 0;
+  push('in', command);
+  if (command === ':clear') { deck.lines = []; drawPhone(); dirty(true); return; }
+  if (command === ':kill') { kill(); return; }
+  if (!socket || socket.readyState !== 1) { push('err', 'no link to deckd'); return; }
+  socket.send(JSON.stringify({ type: 'run', jobId: newId(), command }));
+}
+
+function kill() {
+  if (socket && socket.readyState === 1 && deck.job) {
+    socket.send(JSON.stringify({ type: 'kill', jobId: deck.job }));
+    push('sys', 'sent SIGTERM');
+  }
+}
+
+setInterval(() => { if (socket && socket.readyState === 1) socket.send(JSON.stringify({ type: 'ping' })); }, 20000);
+
+/* ============================== buttons ============================== */
+function refreshButtons() {
+  $('btnL').className = arms.L ? 'ok' : '';
+  $('btnR').className = arms.R ? 'ok' : '';
+  $('btnL').textContent = arms.L ? 'LEFT linked' : '1. LEFT arm';
+  $('btnR').textContent = arms.R ? 'RIGHT linked' : '2. RIGHT arm';
+  $('btnEngine').className = 'flex0' + (deck.link === 'online' ? ' ok' : '');
+  $('btnEngine').textContent = deck.link === 'online' ? 'ENGINE linked'
+    : deck.link === 'linking' ? 'linking...' : deck.link === 'denied' ? 'BAD TOKEN' : '3. Link engine';
+  $('btnPause').textContent = deck.paused ? 'Lens on' : 'Lens off';
+}
+
+$('btnL').onclick = () => connectArm('L');
+$('btnR').onclick = () => connectArm('R');
+$('btnEngine').onclick = () => linkEngine();
+$('btnRun').onclick = () => { run($('cmd').value); $('cmd').value = ''; };
+$('cmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('btnRun').click(); } });
+$('btnUp').onclick = () => { deck.scroll += 2; dirty(); };
+$('btnDown').onclick = () => { deck.scroll = Math.max(0, deck.scroll - 2); dirty(); };
+$('btnKill').onclick = () => kill();
+$('btnPause').onclick = () => { deck.paused = !deck.paused; refreshButtons(); dirty(true); };
+$('btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('log').textContent); log('log copied'); }
+  catch (e) { log('could not copy - long-press the log to select it'); }
+};
+
+$('token').value = savedToken();
+push('sys', 'CYBERDECK G1');
+push('sys', 'link both arms, then the engine');
+refreshButtons();
+log(navigator.bluetooth ? 'Web Bluetooth: available' : 'Web Bluetooth: NOT available');
+log('Secure page: ' + (window.isSecureContext ? 'yes' : 'NO - open from http://localhost'));
+if ($('token').value) { log(tokenSource === 'address' ? 'token: loaded from the address' : 'token: found a saved one'); linkEngine(); }
+</script>
+</body>
+</html>
