@@ -3,7 +3,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/Lotusborn19/nexus-grid/main/install.sh | bash
 set -e
 APP="$HOME/nexus-grid"
-echo "== CTRLZERO NEXUS // install =="
+echo "== NEXUS CONTROL // install =="
 echo "[1/4] Termux packages (python, git, termux-api)"
 pkg update -y >/dev/null && pkg install -y python git termux-api >/dev/null
 echo "[2/4] Getting the code"
