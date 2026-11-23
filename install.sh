@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# CTRLZERO NEXUS installer for Termux. Safe to run again: it updates instead of duplicating.
+# NEXUS CONTROL installer for Termux. Safe to run again: it updates instead of duplicating.
 #   curl -fsSL https://raw.githubusercontent.com/Lotusborn19/nexus-grid/main/install.sh | bash
 set -e
 APP="$HOME/nexus-grid"
