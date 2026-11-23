@@ -22,7 +22,7 @@ BASE_URLS = {
 }
 # Starting models. Change them in NEXUS > GHOST > Brain to whatever you use.
 MODELS = {
-    "gemini": "gemini-2.5-flash",
+    "gemini": "gemini-flash-latest",
     "anthropic": "claude-haiku-5-5",
     "openai": "gpt-4o-mini",
     "openrouter": "meta-llama/llama-3.3-70b-instruct",
