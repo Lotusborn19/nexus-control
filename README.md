@@ -17,6 +17,7 @@ Free, open source, no ads, no accounts, no tracking. One HTML page that runs in 
 | **Academy** | 16 short courses: Termux, Linux, Python, web security basics, computer science, electronics, robotics. |
 | **Sandbox** | A practice shell with missions and flags, plus a four-stage story operation. It is a training jail: it never touches a real system. |
 | **Algo Lab** | Six sorting algorithms running step by step, with compare counts, Big-O and code. |
+| **Glass Brain** | A real neural network you can watch learn: every neuron, weight and calculation on screen, plus its own source. |
 | **Arcade** | Five small drills: trivia, a logic breach game, timing, memory, and binary. |
 | **Shell, Control, System, Automation** | A real shell, device controls, process and file views, and scheduled jobs on **your own phone**, through the Termux bridge below. |
 | **ORACLE** | A companion that runs on **your own** local model (Ollama). With no model connected it says so. It can open apps, switch themes, and drive a hobby robot. |

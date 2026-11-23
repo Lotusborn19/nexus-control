@@ -1,0 +1,165 @@
+<script>
+/* ================= GLASS BRAIN: a neural network with nothing hidden =================
+   2 inputs -> 8 tanh -> 8 tanh -> 1 sigmoid. Full-batch backprop with momentum.
+   Everything it "knows" is the W/B numbers below. MIT, part of NEXUS // GRID. */
+var GB={L:[2,8,8,1],W:null,B:null,vW:null,vB:null,pts:[],probe:{x:.3,y:-.2},steps:0,loss:[],last:null,lr:.3};
+function gbInit(){
+  var L=GB.L;GB.W=[];GB.B=[];GB.vW=[];GB.vB=[];
+  for(var l=0;l<L.length-1;l++){GB.W.push([]);GB.B.push([]);GB.vW.push([]);GB.vB.push([]);
+    for(var j=0;j<L[l+1];j++){GB.W[l].push([]);GB.vW[l].push([]);GB.B[l].push(0);GB.vB[l].push(0);
+      for(var i=0;i<L[l];i++){GB.W[l][j].push((Math.random()*2-1)*Math.sqrt(3/L[l]));GB.vW[l][j].push(0)}}}
+  GB.steps=0;GB.loss=[];GB.last=null;
+}
+function gbForward(x){
+  var A=[x],Z=[null],W=GB.W,B=GB.B;
+  for(var l=0;l<W.length;l++){var a=A[l],z=[],o=[];
+    for(var j=0;j<W[l].length;j++){var s=B[l][j];for(var i=0;i<a.length;i++)s+=W[l][j][i]*a[i];
+      z.push(s);o.push(l===W.length-1?1/(1+Math.exp(-s)):Math.tanh(s))}
+    Z.push(z);A.push(o)}
+  return {A:A,Z:Z};
+}
+function gbTrain(){
+  var P=GB.pts,W=GB.W,B=GB.B;if(!P.length)return null;
+  var gW=W.map(function(L){return L.map(function(r){return r.map(function(){return 0})})}),gB=B.map(function(L){return L.map(function(){return 0})});
+  var loss=0,ok=0;
+  P.forEach(function(p){
+    var A=gbForward([p.x,p.y]).A,out=A[A.length-1][0];
+    loss+=-(p.c*Math.log(out+1e-9)+(1-p.c)*Math.log(1-out+1e-9));if((out>.5)===(p.c===1))ok++;
+    var d=[out-p.c];
+    for(var l=W.length-1;l>=0;l--){var prev=A[l];
+      for(var j=0;j<W[l].length;j++){gB[l][j]+=d[j];for(var i=0;i<prev.length;i++)gW[l][j][i]+=d[j]*prev[i]}
+      if(l>0){var nd=[];for(var i2=0;i2<prev.length;i2++){var s=0;for(var j2=0;j2<W[l].length;j2++)s+=W[l][j2][i2]*d[j2];nd.push(s*(1-prev[i2]*prev[i2]))}d=nd}}
+  });
+  var n=P.length,m=.9;
+  for(var l=0;l<W.length;l++)for(var j=0;j<W[l].length;j++){
+    GB.vB[l][j]=m*GB.vB[l][j]-GB.lr*gB[l][j]/n;B[l][j]+=GB.vB[l][j];
+    for(var i=0;i<W[l][j].length;i++){GB.vW[l][j][i]=m*GB.vW[l][j][i]-GB.lr*gW[l][j][i]/n;W[l][j][i]+=GB.vW[l][j][i]}}
+  GB.steps++;return {loss:loss/n,acc:ok/n};
+}
+function gbParams(){return GB.W.reduce(function(s,L,l){return s+L.length*(GB.L[l]+1)},0)}
+function gbPreset(name){
+  var P=[],R=function(){return Math.random()*2-1};
+  if(name==='circle')for(var k=0;k<80;k++){var x=R(),y=R();P.push({x:x,y:y,c:x*x+y*y<.35?1:0})}
+  if(name==='xor')for(var k2=0;k2<90;k2++){var a=R(),b=R();if(Math.abs(a)<.08||Math.abs(b)<.08)continue;P.push({x:a,y:b,c:a*b>0?1:0})}
+  if(name==='spiral')for(var c=0;c<2;c++)for(var k3=0;k3<45;k3++){var t=k3/45*3.2,r=.08+k3/45*.85,an=t+c*Math.PI;P.push({x:r*Math.cos(an)+(Math.random()-.5)*.05,y:r*Math.sin(an)+(Math.random()-.5)*.05,c:c})}
+  GB.pts=P;GB.loss=[];
+}
+
+APPS.brain={name:'Glass Brain',icon:'◎',cat:'Learn',w:640,h:720,
+ render:function(b){
+   if(!GB.W){gbInit();gbPreset('circle')}
+   var mode=1,run=true,sel=null,view='see',calm=matchMedia('(prefers-reduced-motion: reduce)').matches,pulses=[],frame=0,DPR=Math.min(2,devicePixelRatio||1);
+   b.innerHTML='<style>'+
+     '.gb canvas{display:block;width:100%;background:#000;border:1px solid var(--edge);border-radius:8px;touch-action:none}'+
+     '.gb .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}'+
+     '.gb .stats div{border:1px solid var(--hair);border-radius:6px;padding:6px;text-align:center;background:var(--ink)}'+
+     '.gb .stats b{display:block;color:var(--green);font:700 15px var(--mono)}.gb .stats span{font-size:9px;color:var(--mute);letter-spacing:1px}'+
+     '.gb .card{border:1px solid var(--edge);border-radius:8px;background:var(--ink);padding:10px;margin-top:8px;font:11px/1.6 var(--mono);white-space:pre-wrap;color:var(--text)}'+
+     '.gb .eq{font:11px/1.7 var(--mono);color:var(--text);overflow-wrap:anywhere}.gb .eq .p{color:var(--green)}.gb .eq .n{color:var(--red)}'+
+     '.gb h4{color:var(--cyan);font:700 11px var(--mono);letter-spacing:1px;margin:12px 0 4px}'+
+     '.gb pre{font:11px/1.5 var(--mono);color:var(--green-soft);white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto;background:var(--ink);border:1px solid var(--hair);border-radius:8px;padding:10px}'+
+     '.gb .verdict{border:1px solid var(--green);border-radius:8px;padding:10px;margin-top:12px;font:700 14px var(--mono)}'+
+     '@media(max-width:480px){.gb .stats{grid-template-columns:repeat(2,1fr)}}'+
+     '</style><div class="gb">'+
+     '<h3 class="h">GLASS BRAIN</h3><div class="sub">a real neural network, fully exposed · every neuron, weight and calculation is on screen</div>'+
+     '<div class="row" id="gbTabs" style="margin-bottom:10px"><button class="tab on" data-v="see">OBSERVE</button><button class="tab" data-v="think">THOUGHTS</button><button class="tab" data-v="src">SOURCE</button></div>'+
+     '<div id="gbSee">'+
+       '<div class="row" style="margin-bottom:8px"><button class="btn sm pri" id="gbA">+ GREEN</button><button class="btn sm" id="gbB" style="color:var(--red)">+ RED</button><button class="btn sm" id="gbP">PROBE</button>'+
+       '<span class="mu" style="font-size:10px;margin-left:auto">tap the field</span></div>'+
+       '<canvas id="gbWorld"></canvas>'+
+       '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-pre="circle">circle</button><button class="btn sm ghost" data-pre="xor">xor</button><button class="btn sm ghost" data-pre="spiral">spiral</button><button class="btn sm ghost" id="gbClr">clear</button></div>'+
+       '<div class="row" style="margin-top:10px"><button class="btn sm pri" id="gbRun">PAUSE</button><button class="btn sm" id="gbStep">STEP</button><button class="btn sm warn" id="gbWipe">WIPE MEMORY</button>'+
+       '<label class="mu" style="font-size:10px;flex:1;min-width:120px">LEARNING RATE <b id="gbLrV" style="color:var(--green)">'+GB.lr.toFixed(2)+'</b><input type="range" id="gbLr" min="0.01" max="1.5" step="0.01" value="'+GB.lr+'" style="width:100%"></label></div>'+
+       '<div class="stats"><div><b id="gbS">0</b><span>STEPS</span></div><div><b id="gbL">–</b><span>LOSS</span></div><div><b id="gbAc">–</b><span>CORRECT</span></div><div><b id="gbN">0</b><span>PARAMETERS</span></div></div>'+
+       '<canvas id="gbLoss" style="height:48px"></canvas>'+
+       '<h4>&gt; NETWORK // LIVE</h4><canvas id="gbNet"></canvas>'+
+       '<div class="card" id="gbCell">tap a neuron to inspect its weights</div>'+
+     '</div>'+
+     '<div id="gbThink" style="display:none"><div class="sub">the exact math it runs for the probe point. move the probe on OBSERVE and this rewrites itself.</div><div id="gbTh"></div></div>'+
+     '<div id="gbSrc" style="display:none"><div class="sub">the brain\'s complete code, read live from the running app. MIT licensed.</div><pre id="gbCode"></pre></div>'+
+     '</div>';
+   var W=$('#gbWorld',b),N=$('#gbNet',b),LC=$('#gbLoss',b),wx=W.getContext('2d'),nx=N.getContext('2d'),lx=LC.getContext('2d');
+   var RES=50,off=document.createElement('canvas');off.width=off.height=RES;var ox=off.getContext('2d'),img=ox.createImageData(RES,RES);
+   function fit(c,ratio){var w=Math.round(c.clientWidth*DPR);var h=ratio?Math.round(w*ratio):Math.round(c.clientHeight*DPR);if(c.width!==w||c.height!==h){c.width=w;c.height=h}return [w,h]}
+   function drawWorld(){
+     var S=fit(W,1)[0];
+     for(var py=0;py<RES;py++)for(var px=0;px<RES;px++){
+       var o=gbForward([px/(RES-1)*2-1,1-py/(RES-1)*2]).A[3][0],t=Math.min(1,Math.abs(o-.5)*2),k=(py*RES+px)*4;
+       if(o>.5){img.data[k]=0;img.data[k+1]=18+92*t;img.data[k+2]=10+40*t}else{img.data[k]=18+92*t;img.data[k+1]=4;img.data[k+2]=12+22*t}img.data[k+3]=255}
+     ox.putImageData(img,0,0);wx.imageSmoothingEnabled=true;wx.drawImage(off,0,0,S,S);
+     wx.strokeStyle='rgba(0,255,123,.07)';wx.lineWidth=1;
+     for(var g=1;g<10;g++){var q=g*S/10;wx.beginPath();wx.moveTo(q,0);wx.lineTo(q,S);wx.moveTo(0,q);wx.lineTo(S,q);wx.stroke()}
+     wx.fillStyle='rgba(0,0,0,.18)';for(var y=0;y<S;y+=3*DPR)wx.fillRect(0,y,S,DPR);
+     var P=function(x,y){return [(x+1)/2*S,(1-y)/2*S]};
+     GB.pts.forEach(function(p){var c=P(p.x,p.y);wx.beginPath();wx.arc(c[0],c[1],4.5*DPR,0,7);wx.fillStyle=p.c?'#00ff7b':'#ff5277';wx.shadowColor=wx.fillStyle;wx.shadowBlur=8*DPR;wx.fill();wx.shadowBlur=0;wx.lineWidth=1.2*DPR;wx.strokeStyle='#000';wx.stroke()});
+     var c=P(GB.probe.x,GB.probe.y),X=c[0],Y=c[1];
+     wx.strokeStyle='#35e3ff';wx.lineWidth=1.2*DPR;wx.setLineDash([4*DPR,4*DPR]);wx.beginPath();wx.moveTo(0,Y);wx.lineTo(S,Y);wx.moveTo(X,0);wx.lineTo(X,S);wx.stroke();wx.setLineDash([]);
+     wx.beginPath();wx.rect(X-9*DPR,Y-9*DPR,18*DPR,18*DPR);wx.lineWidth=2*DPR;wx.stroke();
+     wx.fillStyle='#35e3ff';wx.font=(10*DPR)+'px monospace';wx.fillText('['+GB.probe.x.toFixed(2)+', '+GB.probe.y.toFixed(2)+']',Math.min(X+12*DPR,S-90*DPR),Math.max(Y-12*DPR,14*DPR));
+   }
+   var nodes=[],edges=[];
+   function drawNet(){
+     var d=fit(N,.62),w=d[0],h=d[1],L=GB.L,px=w*.1,top=h*.16,bot=h*.92,A=gbForward([GB.probe.x,GB.probe.y]).A;
+     nx.fillStyle='#000';nx.fillRect(0,0,w,h);
+     nodes=L.map(function(n,l){var a=[];for(var j=0;j<n;j++)a.push({x:px+l*(w-2*px)/(L.length-1),y:(top+bot)/2+(j-(n-1)/2)*Math.min((bot-top)/n,h*.1)});return a});
+     edges=[];
+     for(var l=0;l<GB.W.length;l++)for(var j=0;j<GB.W[l].length;j++)for(var i=0;i<GB.W[l][j].length;i++){
+       var wv=GB.W[l][j][i],a=nodes[l][i],z=nodes[l+1][j],lit=sel&&((sel.l===l+1&&sel.j===j)||(sel.l===l&&sel.j===i));
+       edges.push({a:a,b:z,w:wv});
+       nx.strokeStyle=(wv>0?'rgba(0,255,123,':'rgba(255,82,119,')+(sel&&!lit?.06:Math.min(.85,.12+Math.abs(wv)*.25))+')';
+       nx.lineWidth=Math.min(5,.4+Math.abs(wv)*1.1)*DPR*(lit?1.5:1);nx.beginPath();nx.moveTo(a.x,a.y);nx.lineTo(z.x,z.y);nx.stroke()}
+     if(!calm)pulses.forEach(function(p){var x=p.e.a.x+(p.e.b.x-p.e.a.x)*p.t,y=p.e.a.y+(p.e.b.y-p.e.a.y)*p.t;nx.fillStyle='#35e3ff';nx.shadowColor='#35e3ff';nx.shadowBlur=8*DPR;nx.fillRect(x-1.5*DPR,y-1.5*DPR,3*DPR,3*DPR);nx.shadowBlur=0});
+     for(var l2=0;l2<L.length;l2++)for(var j2=0;j2<L[l2];j2++){
+       var p=nodes[l2][j2],v=A[l2][j2];if(l2===L.length-1)v=v*2-1;var s=Math.min(1,Math.abs(v)),col=v>=0?'0,255,123':'255,82,119',r=8*DPR;
+       nx.beginPath();for(var k=0;k<6;k++){var an=Math.PI/6+k*Math.PI/3;k?nx.lineTo(p.x+Math.cos(an)*r,p.y+Math.sin(an)*r):nx.moveTo(p.x+Math.cos(an)*r,p.y+Math.sin(an)*r)}nx.closePath();
+       nx.fillStyle='rgba('+col+','+(.1+.9*s)+')';nx.shadowColor='rgb('+col+')';nx.shadowBlur=14*s*DPR;nx.fill();nx.shadowBlur=0;
+       var on=sel&&sel.l===l2&&sel.j===j2;nx.lineWidth=(on?2.2:1)*DPR;nx.strokeStyle=on?'#35e3ff':'rgba(0,255,123,.5)';nx.stroke()}
+     nx.fillStyle='#5a8a71';nx.font=(9*DPR)+'px monospace';nx.textAlign='center';
+     ['IN','LAYER_1','LAYER_2','OUT'].forEach(function(t,l){nx.fillText(t,nodes[l][0].x,h*.07)});
+     nx.fillText('x',nodes[0][0].x-16*DPR,nodes[0][0].y+3*DPR);nx.fillText('y',nodes[0][1].x-16*DPR,nodes[0][1].y+3*DPR);nx.textAlign='left';
+     if(sel)cell(A);
+   }
+   function cell(A){
+     var l=sel.l,j=sel.j,nm=['INPUT','LAYER_1','LAYER_2','OUTPUT'][l];
+     if(l===0){$('#gbCell',b).textContent=nm+'['+(j?'y':'x')+'] = '+A[0][j].toFixed(3)+'\nnot a calculator: it is the probe\'s '+(j?'vertical':'horizontal')+' position';return}
+     var ws=GB.W[l-1][j];
+     $('#gbCell',b).textContent=nm+' neuron '+(j+1)+'\nbias      '+GB.B[l-1][j].toFixed(3)+'\nweights   ['+ws.map(function(v){return v.toFixed(2)}).join(', ')+']\noutput    '+A[l][j].toFixed(3)+(l===3?'  ('+(A[l][j]*100).toFixed(1)+'% green)':'');
+   }
+   function drawLoss(){var d=fit(LC),w=d[0],h=d[1],H=GB.loss;lx.fillStyle='#000';lx.fillRect(0,0,w,h);if(H.length<2)return;var mx=Math.max.apply(null,H.concat([.01]));
+     lx.strokeStyle='#00ff7b';lx.lineWidth=1.4*DPR;lx.beginPath();H.forEach(function(v,i){var x=i/(H.length-1)*w,y=h-3-(v/mx)*(h-6);i?lx.lineTo(x,y):lx.moveTo(x,y)});lx.stroke()}
+   function stats(){$('#gbS',b).textContent=GB.steps;$('#gbL',b).textContent=GB.last?GB.last.loss.toFixed(3):'–';$('#gbAc',b).textContent=GB.last?Math.round(GB.last.acc*100)+'%':'–';$('#gbN',b).textContent=gbParams()}
+   function think(){
+     var r=gbForward([GB.probe.x,GB.probe.y]),A=r.A,Z=r.Z,h='<h4>&gt; INPUT</h4><div class="eq">x = '+GB.probe.x.toFixed(3)+'   y = '+GB.probe.y.toFixed(3)+'</div>',nm=['','LAYER_1 // tanh','LAYER_2 // tanh','OUTPUT // sigmoid'];
+     for(var l=1;l<GB.L.length;l++){h+='<h4>&gt; '+nm[l]+'</h4>';
+       for(var j=0;j<GB.L[l];j++){var t=A[l-1].map(function(a,i){return GB.W[l-1][j][i].toFixed(2)+'×'+a.toFixed(2)}),sh=t.length>3?t.slice(0,3).join(' + ')+' + …'+(t.length-3):t.join(' + '),v=A[l][j],pos=l===3?v>.5:v>=0;
+         h+='<div class="eq">n'+(j+1)+': '+sh+' '+(GB.B[l-1][j]>=0?'+':'')+GB.B[l-1][j].toFixed(2)+' = '+Z[l][j].toFixed(2)+' → <span class="'+(pos?'p':'n')+'">'+v.toFixed(3)+'</span></div>'}}
+     var o=A[3][0],g=o>.5;
+     h+='<div class="verdict" style="color:'+(g?'var(--green)':'var(--red)')+';border-color:currentColor">VERDICT: '+(g?'GREEN':'RED')+' · '+((g?o:1-o)*100).toFixed(1)+'% confidence</div><div class="sub" style="margin-top:8px">'+gbParams()+' numbers doing multiply-and-add. nothing else is in here.</div>';
+     $('#gbTh',b).innerHTML=h;
+   }
+   function all(){if(view==='see'){drawWorld();drawNet();drawLoss();stats()}else if(view==='think')think()}
+   function setMode(m){mode=m;[['#gbA',1],['#gbB',0],['#gbP',2]].forEach(function(x){$(x[0],b).classList.toggle('pri',x[1]===m)})}
+   $('#gbA',b).onclick=function(){setMode(1)};$('#gbB',b).onclick=function(){setMode(0)};$('#gbP',b).onclick=function(){setMode(2)};
+   W.addEventListener('pointerdown',function(e){var r=W.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=1-(e.clientY-r.top)/r.height*2;if(mode!==2)GB.pts.push({x:x,y:y,c:mode});GB.probe={x:x,y:y};all()});
+   N.addEventListener('pointerdown',function(e){var r=N.getBoundingClientRect(),s=N.width/r.width,X=(e.clientX-r.left)*s,Y=(e.clientY-r.top)*s,best=null,bd=24*DPR;
+     nodes.forEach(function(L,l){L.forEach(function(p,j){var d=Math.hypot(p.x-X,p.y-Y);if(d<bd){bd=d;best={l:l,j:j}}})});sel=best;if(!best)$('#gbCell',b).textContent='tap a neuron to inspect its weights';drawNet()});
+   $$('[data-pre]',b).forEach(function(x){x.onclick=function(){gbPreset(x.dataset.pre);all()}});
+   $('#gbClr',b).onclick=function(){GB.pts=[];GB.loss=[];GB.last=null;all()};
+   $('#gbRun',b).onclick=function(){run=!run;this.textContent=run?'PAUSE':'TRAIN';this.classList.toggle('pri',run)};
+   $('#gbStep',b).onclick=function(){GB.last=gbTrain()||GB.last;if(GB.last)GB.loss.push(GB.last.loss);all()};
+   $('#gbWipe',b).onclick=function(){gbInit();all()};
+   $('#gbLr',b).oninput=function(){GB.lr=+this.value;$('#gbLrV',b).textContent=GB.lr.toFixed(2)};
+   $$('#gbTabs .tab',b).forEach(function(t){t.onclick=function(){view=t.dataset.v;$$('#gbTabs .tab',b).forEach(function(x){x.classList.toggle('on',x===t)});
+     $('#gbSee',b).style.display=view==='see'?'':'none';$('#gbThink',b).style.display=view==='think'?'':'none';$('#gbSrc',b).style.display=view==='src'?'':'none';all()}});
+   $('#gbCode',b).textContent=['/* GLASS BRAIN · MIT · NEXUS // GRID */','var GB = '+JSON.stringify({L:GB.L,lr:GB.lr})+';',gbInit,gbForward,gbTrain,gbParams,gbPreset].map(String).join('\n\n');
+   (function loop(){
+     if(!W.isConnected)return;
+     if(run&&GB.pts.length){for(var k=0;k<5;k++)GB.last=gbTrain();if(frame%2===0){GB.loss.push(GB.last.loss);if(GB.loss.length>300)GB.loss.shift()}
+       if(!calm&&edges.length){var e=edges[Math.random()*edges.length|0];if(Math.abs(e.w)>.6)pulses.push({e:e,t:0})}}
+     pulses.forEach(function(p){p.t+=.05});pulses=pulses.filter(function(p){return p.t<1}).slice(-30);
+     frame++;if(frame%2===0)all();requestAnimationFrame(loop);
+   })();
+   var seen=LS.j('grid:brain',0);if(!seen){LS.sj('grid:brain',1);addXP(10,'opened the glass brain')}
+ }};
+APP_ORDER.splice(APP_ORDER.indexOf('algo')+1,0,'brain');
+</script>
