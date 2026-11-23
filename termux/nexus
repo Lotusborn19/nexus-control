@@ -93,6 +93,7 @@ print(base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("="))
 PYEOF
 )"
     URL="http://localhost:8091/#pair=$PAIR"
+    termux-clipboard-set "$URL" 2>/dev/null && echo "Pairing link copied: if Chrome doesn't open, paste it into Chrome's address bar."
     termux-open-url "$URL" 2>/dev/null || { echo "Open this in Chrome:"; echo "$URL"; }
     ;;
   nyx)
