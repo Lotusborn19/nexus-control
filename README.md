@@ -4,7 +4,7 @@
 
 Free, open source, no ads, no accounts, no tracking. One HTML page that runs in any browser, installs to your home screen, and works offline. Nothing in it is simulated to look busy: if a screen is empty, it is because nobody has used it yet.
 
-**Try it:** `https://Lotusborn19.github.io/nexus-grid/`
+**Try it:** https://lotusborn19.github.io/nexus-control/
 
 <p align="center"><img src="docs/home.jpg" width="250" alt="Home screen with the start-here steps"> <img src="docs/sandbox.jpg" width="250" alt="Sandbox practice shell running a mission"> <img src="docs/algo-lab.jpg" width="250" alt="Algo Lab sorting visualizer"></p>
 
