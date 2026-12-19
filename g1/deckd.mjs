@@ -12,8 +12,8 @@
 
 import { WebSocketServer } from 'ws';
 import { spawn, execFile } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -23,7 +23,7 @@ const CONFIG_PATH = join(HERE, 'deckd.config.json');
 const DEFAULTS = {
   port: 8788,   // 8787 is the NEXUS bridge
   host: '127.0.0.1',
-  token: 'change-me',
+  token: '',   // made at first start and saved in deckd.config.json
   shell: process.env.SHELL || '/data/data/com.termux/files/usr/bin/bash',
   cwd: process.env.HOME || '/data/data/com.termux/files/home',
   maxOutputLines: 500,
@@ -35,6 +35,16 @@ const DEFAULTS = {
 const config = existsSync(CONFIG_PATH)
   ? { ...DEFAULTS, ...JSON.parse(readFileSync(CONFIG_PATH, 'utf8')) }
   : DEFAULTS;
+
+// A whole shell sits behind this token, so it must never be guessable. The
+// first start (or an old 'change-me') makes a random one and saves it in
+// deckd.config.json; copy it from there into the deck's "Engine token".
+if (!config.token || config.token === 'change-me') {
+  config.token = randomBytes(18).toString('base64url');
+  const saved = existsSync(CONFIG_PATH) ? JSON.parse(readFileSync(CONFIG_PATH, 'utf8')) : {};
+  writeFileSync(CONFIG_PATH, JSON.stringify({ ...saved, token: config.token }, null, 2) + '\n', { mode: 0o600 });
+  console.log(`deckd: made a new random token and saved it in ${CONFIG_PATH}`);
+}
 
 /* ------------------------------------------------------------------ *
  * Safe mode
