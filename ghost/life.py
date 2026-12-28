@@ -43,6 +43,7 @@ DEFAULT_CONFIG: Dict = {
     "sleep_from": 23,                       # he sleeps 23:00 ...
     "sleep_to": 7,                          # ... to 07:00
     # isoweekday (1=Mon..7=Sun) -> [start_hour, end_hour] in 24h decimals
+    # an example week: put your own hours in life_config.json, which stays on your device
     "shifts": {str(day): [9.0, 17.0] for day in range(1, 6)},
     "away_after_min": 25,                   # silence this long = you're away
     "plan_every_min": 45,                   # how often he thinks while away

@@ -36,7 +36,7 @@ Free, open source, no ads, no accounts, no tracking. One HTML page that runs in 
 ## Install on your phone (Termux)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Lotusborn19/nexus-grid/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Lotusborn19/nexus-control/main/install.sh | bash
 nexus open
 ```
 
@@ -66,7 +66,7 @@ python tests/test_agents.py        # NYX + Commerce, 26 checks (no keys, no mone
 
 **Easiest (any phone):** open the link above in Chrome, then menu **⋮ → Add to Home screen** (or **Install app**). It then opens full screen and works offline.
 
-**Android APK:** download `NEXUS-GRID-v7.0.apk` from [Releases](https://github.com/Lotusborn19/nexus-grid/releases/latest). It is a debug build signed with a throwaway key, so Android will ask you to allow installing it.
+**Android APK:** download `NEXUS-GRID-v7.1.apk` from [Releases](https://github.com/Lotusborn19/nexus-control/releases/latest). It is a debug build signed with a throwaway key, so Android will ask you to allow installing it.
 
 ## Real device control: the Termux bridge
 
@@ -77,7 +77,7 @@ The Device apps do nothing until you run the bridge on your own phone.
    ```sh
    pkg update && pkg upgrade -y
    pkg install python termux-api -y
-   curl -O https://raw.githubusercontent.com/Lotusborn19/nexus-grid/main/bridge/nexus-bridge.py
+   curl -O https://raw.githubusercontent.com/Lotusborn19/nexus-control/main/bridge/nexus-bridge.py
    python nexus-bridge.py
    ```
 3. It prints a **token**. In NEXUS open **Bridge**, paste the token, and run the connection test.

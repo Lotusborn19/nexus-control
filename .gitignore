@@ -18,3 +18,6 @@ commerce/.dashboard_token
 nyx/nyx_state.json
 nyx/nyx.log
 nyx/STOP
+# your own schedule and memories stay on your device
+ghost/life.json
+ghost/life_config.json
