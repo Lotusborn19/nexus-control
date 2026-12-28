@@ -46,7 +46,7 @@ if change and change.startswith("wake:"):
 
 ## Thinks about you while you're at work
 
-He knows your shifts. Put them in `ghost/life_config.json` on your device, for
+He knows your shifts. Put them in `~/.ghost/life_config.json` on your device, for
 example `{"shifts": {"1": [9, 17], "2": [9, 17]}}` for Monday and Tuesday, 9 to 5
 (1 is Monday, 7 is Sunday). When he's awake and you've
 been gone over 25 minutes, every 45 minutes or so he thinks of **one small
